@@ -45,6 +45,53 @@ class Tests(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
         return r.json()
 
+    def test_student(self):
+        from learning import Report
+
+        self.assertEqual(self.c.get("/student").status_code, 200)
+        self.add(1)
+        self.add(2, confirmed=False)
+        self.add(3, mode="assisted")
+        token = self.c.post(self.root + "/access").json()["token"]
+        auth = {"Authorization": "Bearer " + token}
+
+        def stats():
+            return self.c.get("/learner/analytics", headers=auth)
+
+        self.assertEqual(self.c.get("/students", headers=auth).status_code, 401)
+        self.assertEqual(len(stats().json()["rows"]), 1)
+        self.assertEqual(stats().json()["rows"][0]["points"], 0)
+        b = io.BytesIO()
+        Image.new("RGB", (50, 50)).save(b, "JPEG")
+        with (
+            patch("main.charge"),
+            patch("main.provider.ask", return_value=Report.model_validate(example(4))),
+        ):
+            res = self.c.post(
+                "/learner/submit",
+                headers=auth,
+                files={"files": ("page.jpg", b.getvalue(), "image/jpeg")},
+                data={"mode": "independent"},
+            )
+        self.assertTrue(res.json()["saved"])
+        self.assertEqual(len(stats().json()["rows"]), 1)
+        path = self.records + "/" + res.json()["id"]
+        r = self.c.get(path).json()
+        self.assertFalse(r["confirmed"])
+        self.c.put(
+            path,
+            json=dict(
+                day=r["day"],
+                report=r["report"],
+                mode=r["mode"],
+                version=1,
+                confirmed=True,
+            ),
+        ).raise_for_status()
+        self.assertEqual(stats().json()["rows"][-1]["points"], 100)
+        self.c.post(self.root + "/access?revoke=true").raise_for_status()
+        self.assertEqual(stats().status_code, 401)
+
     def test_history(self):
         p, data = self.add(0, size=20000)
         for i in range(1, 30):

@@ -1,4 +1,8 @@
 import json
+import hashlib
+import secrets
+from pathlib import Path
+from fastapi.responses import FileResponse
 import os
 import sqlite3
 from contextlib import closing
@@ -70,6 +74,7 @@ def db():
       day TEXT,mode TEXT,confirmed INTEGER,version INTEGER,body TEXT,created TEXT);
     CREATE INDEX IF NOT EXISTS timeline ON records(owner,student,day,created);
     CREATE TABLE IF NOT EXISTS usage(owner TEXT,day TEXT,n INTEGER,PRIMARY KEY(owner,day));
+    CREATE TABLE IF NOT EXISTS learner_tokens(student TEXT PRIMARY KEY,digest TEXT UNIQUE,expires TEXT);
     """)
     return con
 
@@ -351,3 +356,86 @@ def legacy(
         return r.raise_for_status().json()
     except (ValueError, httpx.HTTPError):
         raise HTTPException(502, "旧记录读取失败，请检查原表和读取权限") from None
+
+
+@app.get("/student", include_in_schema=False)
+def portal():
+    return FileResponse(
+        Path(__file__).with_name("student.html"), headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.post("/students/{sid}/access")
+def issue_access(sid: UUID, revoke: bool = False, owner=Depends(identity)):
+    with closing(db()) as c, c:
+        check(c, owner, sid)
+        c.execute("DELETE FROM learner_tokens WHERE student=?", (str(sid),))
+        if revoke:
+            return {"revoked": True}
+        token = secrets.token_urlsafe(32)
+        expires = datetime.now(TZ) + timedelta(days=7)
+        c.execute(
+            "INSERT INTO learner_tokens VALUES(?,?,?)",
+            (str(sid), hashlib.sha256(token.encode()).hexdigest(), expires.isoformat()),
+        )
+        return dict(token=token, expires=expires)
+
+
+def learner(auth: HTTPAuthorizationCredentials = Depends(security)):
+    digest = hashlib.sha256(auth.credentials.encode()).hexdigest()
+    with closing(db()) as c:
+        r = c.execute(
+            """SELECT owner,id,name FROM students JOIN learner_tokens ON student=id
+                       WHERE digest=? AND expires>?""",
+            (digest, datetime.now(TZ).isoformat()),
+        ).fetchone()
+        if not r:
+            raise HTTPException(401, "学生访问码无效或已过期")
+        return dict(r)
+
+
+@app.get("/learner/analytics")
+def analytics(user=Depends(learner)):
+    rows = []
+    with closing(db()) as c:
+        for row in c.execute(
+            """SELECT * FROM records WHERE owner=? AND student=? AND confirmed=1
+                  AND mode IN ('independent','retest') ORDER BY day DESC,created DESC""",
+            (user["owner"], user["id"]),
+        ):
+            r = unpack(row)
+            topics = {}
+            for q in r["report"]["questions"]:
+                if q["status"] in ("wrong", "correct"):
+                    counts = topics.setdefault(q["topic"], [0, 0])
+                    counts[0] += int(q["status"] == "wrong")
+                    counts[1] += 1
+            if not topics:
+                continue
+            s = r["score"]
+            points = None
+            if s and s["scored_questions"] == len(r["report"]["questions"]):
+                points = 100 * s["earned"] / s["possible"]
+            rows.append(dict(day=r["day"], topics=topics, points=points))
+            if len(rows) == 10:
+                break
+    return dict(name=user["name"], rows=rows[::-1], demo=demo())
+
+
+@app.post("/learner/submit")
+def submit(
+    files: list[UploadFile] = File(...),
+    mode: Literal["independent", "assisted", "unknown"] = Form("unknown"),
+    user=Depends(learner),
+):
+    report = grade(files, user["owner"])
+    try:
+        saved = save(
+            UUID(user["id"]),
+            uuid4(),
+            Save(day=today(), mode=mode, confirmed=False, report=report),
+            user["owner"],
+        )
+    except sqlite3.Error:
+        return dict(saved=False, report=report)
+    return dict(saved=True, id=saved["id"], report=report)
