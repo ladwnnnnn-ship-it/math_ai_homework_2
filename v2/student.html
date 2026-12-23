@@ -142,6 +142,15 @@ const pct=x=>Number(x.toFixed(1))+'%'
 const current=()=>Math.max(0,routes.indexOf(location.hash.slice(1)))
 const note=()=>preview?(location.protocol==='file:'?'示例数据 · 未连接学生账号':'访问码由老师签发，请勿转发'):demo?'演示服务 · 外部批改已关闭':'仅统计教师已确认的独立练习'
 function route(){
+ const login=preview&&location.protocol!=='file:'
+ $('tabs').style.display=login?'none':''
+ if(login){
+  document.title='源数 · 学生登录'
+  $('body').innerHTML='<div class=navrow><h1>连接学习档案</h1></div><div id=view></div>'
+  $('footer').innerText='访问码由老师签发，请勿转发'
+  $('view').innerHTML='<section><h2>输入学生访问码</h2><p class=sub>连接后可以拍照提交练习，查看老师确认后的学情分析。</p><form onsubmit="event.preventDefault();connect()"><input id=code type=password aria-label="学生访问码" placeholder="粘贴老师发给你的访问码" autocomplete=off required><button class=go>连接学生档案</button></form><div id=error class=msg role=status></div></section>'
+  return
+ }
  const t=preview&&location.protocol!=='file:'?2:current()
  $('tabs').innerHTML=labels.map((name,i)=>'<button '+(t===i?'aria-current="page"':'')+' onclick="location.hash=routes['+i+']">'+icon(i)+name+'</button>').join('')
  document.title='源数 · '+labels[t]
@@ -232,6 +241,7 @@ async function connect(){
  if(!token){$('error').innerText='请输入访问码';return}
  busy=true
  try{
+ $('error').textContent='正在连接…'
  let info=await api('analytics',token)
  access=token;user=info.name;rows=info.rows;preview=false;demo=info.demo;point=-1
  location.hash='analysis';route()

@@ -97,6 +97,41 @@ class Tests(unittest.TestCase):
         self.c.post(self.root + "/access?revoke=true").raise_for_status()
         self.assertEqual(stats().status_code, 401)
 
+    def test_teacher_login(self):
+        uid = str(uuid4())
+        with (
+            patch.dict(
+                os.environ,
+                MATH_DEMO="0",
+                TEACHER_IDS=uid,
+                SUPABASE_URL="https://example.invalid",
+                SUPABASE_ANON_KEY="test",
+            ),
+            patch("main.httpx.post") as post,
+        ):
+            tokens = dict(
+                user={"id": uid}, access_token="a", refresh_token="b", expires_in=3600
+            )
+            post.return_value.raise_for_status.return_value.json.return_value = tokens
+            r = self.c.post(
+                "/auth/session",
+                json={"email": "test@example.invalid", "password": "test"},
+            )
+            self.assertEqual(r.json()["access_token"], "a")
+            self.assertNotIn("user", r.json())
+            r = self.c.post("/auth/session", json={"refresh_token": "b"})
+            self.assertEqual(
+                post.call_args.kwargs["params"]["grant_type"], "refresh_token"
+            )
+            self.assertEqual(r.status_code, 200)
+            tokens["user"]["id"] = str(uuid4())
+            self.assertEqual(
+                self.c.post("/auth/session", json={"refresh_token": "b"}).status_code,
+                403,
+            )
+            self.assertEqual(self.c.get("/teacher").status_code, 200)
+            self.assertEqual(self.c.get("/teacher.js").status_code, 200)
+
     def test_history(self):
         p, data = self.add(0, size=20000)
         for i in range(1, 30):

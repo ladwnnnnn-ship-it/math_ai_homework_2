@@ -16,6 +16,7 @@ solution 写出正确推导。看不清写 unclear，未作答 blank，不猜测
 仅有错答案时注明过程不可见，error_type 待确认，consequences 写连带影响，hypothesis 只给待验证假设，
 hint 给一个不泄露答案的诊断问题，check 给一道可独立完成的同技能变式题。其他状态不填错因。
 有明确分值依据才给 rubric，否则留空。生成简短标题。严格按 schema 输出一个 JSON 对象。
+数学公式用美元符号包裹的 LaTeX，独立公式用双美元符号。JSON 内的反斜线必须正确转义。
 知识点及前置技能："""
     + json.dumps(TOPICS, ensure_ascii=False)
     + " 错因："
