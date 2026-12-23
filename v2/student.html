@@ -140,9 +140,9 @@ const icon=i=>'<svg class=icon viewBox="0 0 24 24"><path d="'+shapes[i]+'"/></sv
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const pct=x=>Number(x.toFixed(1))+'%'
 const current=()=>Math.max(0,routes.indexOf(location.hash.slice(1)))
-const note=()=>preview?'示例数据 · 未连接学生账号':demo?'演示服务 · 外部批改已关闭':'仅统计教师已确认的独立练习'
+const note=()=>preview?(location.protocol==='file:'?'示例数据 · 未连接学生账号':'访问码由老师签发，请勿转发'):demo?'演示服务 · 外部批改已关闭':'仅统计教师已确认的独立练习'
 function route(){
- const t=current()
+ const t=preview&&location.protocol!=='file:'?2:current()
  $('tabs').innerHTML=labels.map((name,i)=>'<button '+(t===i?'aria-current="page"':'')+' onclick="location.hash=routes['+i+']">'+icon(i)+name+'</button>').join('')
  document.title='源数 · '+labels[t]
  $('body').innerHTML='<div class=navrow><h1>'+['学习分析','拍照上传','我的'][t]+'</h1>'+(t===0?'<select aria-label="练习范围" onchange="range=+this.value;point=-1;route()">'+[3,5,10].map(n=>'<option value='+n+(range===n?' selected':'')+'>最近 '+n+' 次</option>').join('')+'</select>':'<small>'+esc(user||'预览模式')+'</small>')+'</div><div id=view></div>'
@@ -221,7 +221,7 @@ async function send(){
  finally{busy=false;if(current()===1)upload();else if(current()===2)me()}
 }
 function me(){
- $('view').innerHTML='<section class=profile><h2>'+esc(user||'林知远 · 示例学生')+'</h2><p class=sub>'+note()+'</p></section><section><h2>学生访问</h2>'+
+ $('view').innerHTML='<section class=profile><h2>'+esc(user||(location.protocol==='file:'?'林知远 · 示例学生':'请连接你的学生档案'))+'</h2><p class=sub>'+note()+'</p></section><section><h2>学生访问</h2>'+
  (location.protocol==='file:'?'<p class=sub>当前是离线预览。使用教师提供的 /student 网页和访问码连接班级。</p>':access?'<button class=go onclick="connect()" '+(busy?'disabled':'')+'>刷新分析</button><button class=more onclick="logout()" '+(busy?'disabled':'')+'>退出账号</button>':'<input id=code type=password autocomplete=off aria-label="学生访问码" placeholder="输入教师给你的学生访问码"><button class=go onclick="connect()" '+(busy?'disabled':'')+'>连接学生档案</button>')+
  '<div id=error class=msg role=status></div></section>'
 
@@ -234,13 +234,13 @@ async function connect(){
  try{
  let info=await api('analytics',token)
  access=token;user=info.name;rows=info.rows;preview=false;demo=info.demo;point=-1
- location.hash='analysis'
+ location.hash='analysis';route()
  }catch(e){if($('error'))$('error').innerText=e.message}
  finally{busy=false}
 }
 function logout(){if(busy)return;access=user=message='';mode='unknown';clearPhotos();receipt=null;demo=false;preview=true;rows=[];point=-1;route()}
 window.onhashchange=route
-window.onresize=()=>{if(current()===0&&$('view'))analysis()}
+window.onresize=()=>{if((!preview||location.protocol==="file:")&&current()===0&&$('view'))analysis()}
 route()
 
 </script></html>

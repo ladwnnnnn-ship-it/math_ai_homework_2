@@ -17,7 +17,12 @@ class Tests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        env = patch.dict(os.environ, MATH_DB=tmp.name + "/test.db", MATH_DEMO="1")
+        env = patch.dict(
+            os.environ,
+            MATH_TEST_SQLITE="1",
+            MATH_DB=tmp.name + "/test.db",
+            MATH_DEMO="1",
+        )
         env.start()
         self.addCleanup(env.stop)
         self.c = TestClient(app, headers={"Authorization": "Bearer demo"})
@@ -170,6 +175,7 @@ class Tests(unittest.TestCase):
             patch("main.httpx.get") as get,
         ):
             uid = str(uuid4())
+            os.environ["TEACHER_IDS"] = uid
             get.return_value.raise_for_status.return_value.json.return_value = {
                 "id": uid
             }
@@ -199,6 +205,7 @@ class Tests(unittest.TestCase):
                 THIRD_MODEL="fake",
                 DAILY_LIMIT="3",
                 ADMIN_IDS=uid,
+                TEACHER_IDS=uid,
             ),
             patch("main.httpx.get") as get,
             patch("provider.httpx.post") as post,

@@ -5,7 +5,8 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 import os
 import sqlite3
-from contextlib import closing
+from storage import db
+import psycopg
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID, uuid4
@@ -35,7 +36,7 @@ def today():
 
 
 def demo():
-    return os.getenv("MATH_DEMO") == "1"
+    return os.getenv("MATH_DEMO") == "1" and not os.getenv("RENDER")
 
 
 def headers(token):
@@ -58,25 +59,12 @@ def identity(auth: HTTPAuthorizationCredentials = Depends(security)):
         )
         if r.status_code in (401, 403):
             raise HTTPException(401, "登录已过期")
-        return str(UUID(r.raise_for_status().json()["id"]))
+        uid = str(UUID(r.raise_for_status().json()["id"]))
+        if uid not in teacher_ids():
+            raise HTTPException(403, "当前账号没有教师权限")
+        return uid
     except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError):
         raise HTTPException(503, "认证服务不可用") from None
-
-
-def db():
-    con = sqlite3.connect(
-        os.getenv("MATH_DB", "demo.sqlite3" if demo() else "math.sqlite3"), timeout=10
-    )
-    con.row_factory = sqlite3.Row
-    con.executescript("""
-    CREATE TABLE IF NOT EXISTS students(owner TEXT,id TEXT PRIMARY KEY,name TEXT);
-    CREATE TABLE IF NOT EXISTS records(owner TEXT,student TEXT,id TEXT PRIMARY KEY,
-      day TEXT,mode TEXT,confirmed INTEGER,version INTEGER,body TEXT,created TEXT);
-    CREATE INDEX IF NOT EXISTS timeline ON records(owner,student,day,created);
-    CREATE TABLE IF NOT EXISTS usage(owner TEXT,day TEXT,n INTEGER,PRIMARY KEY(owner,day));
-    CREATE TABLE IF NOT EXISTS learner_tokens(student TEXT PRIMARY KEY,digest TEXT UNIQUE,expires TEXT);
-    """)
-    return con
 
 
 def charge(owner):
@@ -86,10 +74,10 @@ def charge(owner):
         os.getenv(k) for k in ["THIRD_API_KEY", "THIRD_BASE_URL", "THIRD_MODEL"]
     ):
         raise HTTPException(503, "模型未配置")
-    with closing(db()) as c, c:
+    with db() as c:
         changed = c.execute(
             """INSERT INTO usage VALUES(?,?,1)
-            ON CONFLICT(owner,day) DO UPDATE SET n=n+1 WHERE n<?""",
+            ON CONFLICT(owner,day) DO UPDATE SET n=usage.n+1 WHERE usage.n<?""",
             (owner, today().isoformat(), int(os.getenv("DAILY_LIMIT", "20"))),
         ).rowcount
         if not changed:
@@ -129,18 +117,18 @@ def meta(owner=Depends(identity)):
 @app.post("/students")
 def create(data: Student, owner=Depends(identity)):
     sid = str(uuid4())
-    with closing(db()) as c, c:
+    with db() as c:
         c.execute("INSERT INTO students VALUES(?,?,?)", (owner, sid, data.name))
     return dict(id=sid, name=data.name)
 
 
 @app.get("/students")
 def students(owner=Depends(identity)):
-    with closing(db()) as c:
+    with db() as c:
         return [
             dict(r)
             for r in c.execute(
-                "SELECT id,name FROM students WHERE owner=? ORDER BY rowid", (owner,)
+                "SELECT id,name FROM students WHERE owner=? ORDER BY name,id", (owner,)
             )
         ]
 
@@ -178,12 +166,12 @@ def save(sid: UUID, rid: UUID, data: Save, owner=Depends(identity)):
         str(sid),
         str(rid),
     )
-    with closing(db()) as c, c:
+    with db() as c:
         check(c, owner, sid)
         if data.version == 0:
             ok = c.execute(
-                """INSERT OR IGNORE INTO records(day,mode,confirmed,body,owner,student,id,version,created)
-                          VALUES(?,?,?,?,?,?,?,1,?)""",
+                """INSERT INTO records(day,mode,confirmed,body,owner,student,id,version,created)
+                          VALUES(?,?,?,?,?,?,?,1,?) ON CONFLICT(id) DO NOTHING""",
                 (*args, datetime.now(TZ).isoformat()),
             ).rowcount
         else:
@@ -208,7 +196,7 @@ def unpack(r):
 
 @app.get("/students/{sid}/records/{rid}")
 def detail(sid: UUID, rid: UUID, owner=Depends(identity)):
-    with closing(db()) as c:
+    with db() as c:
         r = c.execute(
             "SELECT * FROM records WHERE owner=? AND student=? AND id=?",
             (owner, str(sid), str(rid)),
@@ -223,7 +211,7 @@ def scope(
 ):
     if start > end:
         raise HTTPException(422, "开始时间晚于结束时间")
-    with closing(db()) as c:
+    with db() as c:
         check(c, owner, sid)
     return (owner, str(sid), start.isoformat(), end.isoformat())
 
@@ -237,10 +225,13 @@ def history(
     limit: int = Query(20, ge=1, le=100),
     args=Depends(scope),
 ):
-    with closing(db()) as c:
-        total = c.execute("SELECT count(*)" + WHERE, args).fetchone()[0]
+    with db() as c:
+        total = c.execute("SELECT count(*) AS total" + WHERE, args).fetchone()["total"]
+        title_sql = "body::jsonb->>'title'" if c.pg else "json_extract(body,'$.title')"
         items = c.execute(
-            """SELECT id,day,mode,confirmed,version,json_extract(body,'$.title') AS title"""
+            "SELECT id,day,mode,confirmed,version,"
+            + title_sql
+            + " AS title"
             + WHERE
             + "ORDER BY day DESC,created DESC LIMIT ? OFFSET ?",
             (*args, limit, offset),
@@ -254,7 +245,7 @@ def history(
 @app.get("/students/{sid}/analysis")
 def analysis(ids: list[UUID] | None = Query(None), args=Depends(scope)):
     selected = {str(i) for i in ids or []}
-    with closing(db()) as c:
+    with db() as c:
         rows = [
             unpack(r)
             for r in c.execute("SELECT *" + WHERE + "ORDER BY day,created", args)
@@ -367,7 +358,7 @@ def portal():
 
 @app.post("/students/{sid}/access")
 def issue_access(sid: UUID, revoke: bool = False, owner=Depends(identity)):
-    with closing(db()) as c, c:
+    with db() as c:
         check(c, owner, sid)
         c.execute("DELETE FROM learner_tokens WHERE student=?", (str(sid),))
         if revoke:
@@ -375,7 +366,7 @@ def issue_access(sid: UUID, revoke: bool = False, owner=Depends(identity)):
         token = secrets.token_urlsafe(32)
         expires = datetime.now(TZ) + timedelta(days=7)
         c.execute(
-            "INSERT INTO learner_tokens VALUES(?,?,?)",
+            "INSERT INTO learner_tokens VALUES(?,?,?) ON CONFLICT(student) DO UPDATE SET digest=excluded.digest,expires=excluded.expires",
             (str(sid), hashlib.sha256(token.encode()).hexdigest(), expires.isoformat()),
         )
         return dict(token=token, expires=expires)
@@ -383,7 +374,7 @@ def issue_access(sid: UUID, revoke: bool = False, owner=Depends(identity)):
 
 def learner(auth: HTTPAuthorizationCredentials = Depends(security)):
     digest = hashlib.sha256(auth.credentials.encode()).hexdigest()
-    with closing(db()) as c:
+    with db() as c:
         r = c.execute(
             """SELECT owner,id,name FROM students JOIN learner_tokens ON student=id
                        WHERE digest=? AND expires>?""",
@@ -397,7 +388,7 @@ def learner(auth: HTTPAuthorizationCredentials = Depends(security)):
 @app.get("/learner/analytics")
 def analytics(user=Depends(learner)):
     rows = []
-    with closing(db()) as c:
+    with db() as c:
         for row in c.execute(
             """SELECT * FROM records WHERE owner=? AND student=? AND confirmed=1
                   AND mode IN ('independent','retest') ORDER BY day DESC,created DESC""",
@@ -436,6 +427,117 @@ def submit(
             Save(day=today(), mode=mode, confirmed=False, report=report),
             user["owner"],
         )
-    except sqlite3.Error:
+    except (sqlite3.Error, psycopg.Error, RuntimeError):
         return dict(saved=False, report=report)
     return dict(saved=True, id=saved["id"], report=report)
+
+
+def teacher_ids():
+    return {s.strip() for s in os.getenv("TEACHER_IDS", "").split(",") if s.strip()}
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/teacher", include_in_schema=False)
+def teacher_page():
+    return FileResponse(
+        Path(__file__).with_name("teacher.html"), headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/ready")
+def readiness():
+    from fastapi.responses import JSONResponse
+
+    configured = all(
+        os.getenv(k) for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "TEACHER_IDS")
+    )
+    model = all(
+        os.getenv(k) for k in ("THIRD_MODEL", "THIRD_API_KEY", "THIRD_BASE_URL")
+    )
+    try:
+        with db() as c:
+            for table in ("students", "records", "learner_tokens", "usage"):
+                c.execute("SELECT 1 FROM " + table + " LIMIT 0")
+        database = True
+    except (RuntimeError, psycopg.Error, sqlite3.Error):
+        database = False
+    return JSONResponse(
+        dict(database=database, auth_configured=configured, model_configured=model),
+        status_code=200 if database and configured and model else 503,
+    )
+
+
+@app.get("/teacher.js", include_in_schema=False)
+def script():
+    return FileResponse(
+        Path(__file__).with_name("teacher.js"), media_type="text/javascript"
+    )
+
+
+@app.get("/auth/config")
+def config():
+    return {"demo": demo()}
+
+
+class Login(Schema):
+    email: str = ""
+    password: str = ""
+    refresh_token: str = ""
+
+
+@app.post("/auth/session")
+def login(data: Login):
+    if demo():
+        raise HTTPException(403, "演示环境不接受密码")
+    refresh = bool(data.refresh_token)
+    grant = "refresh_token" if refresh else "password"
+    body = (
+        {"refresh_token": data.refresh_token}
+        if refresh
+        else {"email": data.email, "password": data.password}
+    )
+    try:
+        res = httpx.post(
+            os.environ["SUPABASE_URL"].rstrip("/") + "/auth/v1/token",
+            params={"grant_type": grant},
+            headers={"apikey": os.environ["SUPABASE_ANON_KEY"]},
+            json=body,
+            timeout=15,
+        )
+        if res.status_code == 429:
+            raise HTTPException(429, "登录过于频繁，请稍后再试")
+        if res.status_code in (400, 401, 403):
+            raise HTTPException(401, "邮箱或密码错误，或登录已过期")
+        tokens = res.raise_for_status().json()
+        if tokens["user"]["id"] not in teacher_ids():
+            raise HTTPException(403, "当前账号没有教师权限")
+        return {k: tokens[k] for k in ("access_token", "refresh_token", "expires_in")}
+    except (KeyError, ValueError, httpx.HTTPError, TypeError):
+        raise HTTPException(503, "请检查 Supabase 配置和服务状态") from None
+
+
+@app.post("/auth/logout")
+def logout(auth: HTTPAuthorizationCredentials = Depends(security)):
+    if not demo():
+        try:
+            httpx.post(
+                os.environ["SUPABASE_URL"].rstrip("/") + "/auth/v1/logout?scope=local",
+                headers=headers(auth.credentials),
+                timeout=8,
+            ).raise_for_status()
+        except (KeyError, httpx.HTTPError):
+            raise HTTPException(503, "已清理本地会话，远程注销未确认") from None
+    return {"ok": True}
+
+
+@app.middleware("http")
+async def private_responses(request, call_next):
+    result = await call_next(request)
+    result.headers["Cache-Control"] = "no-store"
+    result.headers["Referrer-Policy"] = "no-referrer"
+    return result
