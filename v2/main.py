@@ -1,0 +1,353 @@
+import json
+import os
+import sqlite3
+from contextlib import closing
+from datetime import date, datetime, timedelta, timezone
+from typing import Literal
+from uuid import UUID, uuid4
+
+import httpx
+import provider
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from learning import ERRORS, TOPICS, Report, Schema, score, summarize
+from pydantic import Field
+
+app = FastAPI(title="数学学情分析", version="2.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")],
+    allow_methods=["GET", "POST", "PUT"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+security = HTTPBearer()
+TZ = timezone(timedelta(hours=8))
+
+
+def today():
+    return datetime.now(TZ).date()
+
+
+def demo():
+    return os.getenv("MATH_DEMO") == "1"
+
+
+def headers(token):
+    return {
+        "apikey": os.environ["SUPABASE_ANON_KEY"],
+        "Authorization": "Bearer " + token,
+    }
+
+
+def identity(auth: HTTPAuthorizationCredentials = Depends(security)):
+    if demo():
+        if auth.credentials == "demo":
+            return "local-demo"
+        raise HTTPException(401, "演示令牌错误")
+    try:
+        r = httpx.get(
+            os.environ["SUPABASE_URL"].rstrip("/") + "/auth/v1/user",
+            headers=headers(auth.credentials),
+            timeout=10,
+        )
+        if r.status_code in (401, 403):
+            raise HTTPException(401, "登录已过期")
+        return str(UUID(r.raise_for_status().json()["id"]))
+    except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError):
+        raise HTTPException(503, "认证服务不可用") from None
+
+
+def db():
+    con = sqlite3.connect(
+        os.getenv("MATH_DB", "demo.sqlite3" if demo() else "math.sqlite3"), timeout=10
+    )
+    con.row_factory = sqlite3.Row
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS students(owner TEXT,id TEXT PRIMARY KEY,name TEXT);
+    CREATE TABLE IF NOT EXISTS records(owner TEXT,student TEXT,id TEXT PRIMARY KEY,
+      day TEXT,mode TEXT,confirmed INTEGER,version INTEGER,body TEXT,created TEXT);
+    CREATE INDEX IF NOT EXISTS timeline ON records(owner,student,day,created);
+    CREATE TABLE IF NOT EXISTS usage(owner TEXT,day TEXT,n INTEGER,PRIMARY KEY(owner,day));
+    """)
+    return con
+
+
+def charge(owner):
+    if demo():
+        raise HTTPException(403, "演示环境禁用外部服务")
+    if not all(
+        os.getenv(k) for k in ["THIRD_API_KEY", "THIRD_BASE_URL", "THIRD_MODEL"]
+    ):
+        raise HTTPException(503, "模型未配置")
+    with closing(db()) as c, c:
+        changed = c.execute(
+            """INSERT INTO usage VALUES(?,?,1)
+            ON CONFLICT(owner,day) DO UPDATE SET n=n+1 WHERE n<?""",
+            (owner, today().isoformat(), int(os.getenv("DAILY_LIMIT", "20"))),
+        ).rowcount
+        if not changed:
+            raise HTTPException(429, "今日调用次数已用完")
+
+
+class Student(Schema):
+    name: str = Field(min_length=1, max_length=50)
+
+
+class Save(Schema):
+    day: date
+    mode: Literal["unknown", "independent", "assisted", "correction", "retest"]
+    confirmed: bool = False
+    version: int = Field(default=0, ge=0)
+    report: Report
+
+
+def check(c, owner, sid):
+    if not c.execute(
+        "SELECT 1 FROM students WHERE owner=? AND id=?", (owner, str(sid))
+    ).fetchone():
+        raise HTTPException(404, "学生不存在")
+
+
+@app.get("/meta")
+def meta(owner=Depends(identity)):
+    return dict(
+        topics=TOPICS,
+        errors=ERRORS,
+        demo=demo(),
+        today=today(),
+        admin=not demo() and owner in os.getenv("ADMIN_IDS", "").split(","),
+    )
+
+
+@app.post("/students")
+def create(data: Student, owner=Depends(identity)):
+    sid = str(uuid4())
+    with closing(db()) as c, c:
+        c.execute("INSERT INTO students VALUES(?,?,?)", (owner, sid, data.name))
+    return dict(id=sid, name=data.name)
+
+
+@app.get("/students")
+def students(owner=Depends(identity)):
+    with closing(db()) as c:
+        return [
+            dict(r)
+            for r in c.execute(
+                "SELECT id,name FROM students WHERE owner=? ORDER BY rowid", (owner,)
+            )
+        ]
+
+
+@app.post("/grade", response_model=Report)
+def grade(files: list[UploadFile] = File(...), owner=Depends(identity)):
+    parts = provider.images(files)
+    charge(owner)
+    return provider.ask("请逐题批改这份作业", parts)
+
+
+@app.post("/admin/chat")
+def chat(
+    message: str = Form(..., min_length=1, max_length=12000),
+    files: list[UploadFile] | None = File(None),
+    owner=Depends(identity),
+):
+    if not meta(owner)["admin"]:
+        raise HTTPException(403, "仅管理员可用")
+    parts = provider.images(files or [])
+    charge(owner)
+    return dict(reply=provider.ask(message, parts, False))
+
+
+@app.put("/students/{sid}/records/{rid}")
+def save(sid: UUID, rid: UUID, data: Save, owner=Depends(identity)):
+    if data.day > today():
+        raise HTTPException(422, "作业日期不能在未来")
+    args = (
+        data.day.isoformat(),
+        data.mode,
+        int(data.confirmed),
+        data.report.model_dump_json(),
+        owner,
+        str(sid),
+        str(rid),
+    )
+    with closing(db()) as c, c:
+        check(c, owner, sid)
+        if data.version == 0:
+            ok = c.execute(
+                """INSERT OR IGNORE INTO records(day,mode,confirmed,body,owner,student,id,version,created)
+                          VALUES(?,?,?,?,?,?,?,1,?)""",
+                (*args, datetime.now(TZ).isoformat()),
+            ).rowcount
+        else:
+            ok = c.execute(
+                """UPDATE records SET day=?,mode=?,confirmed=?,body=?,version=version+1
+                            WHERE owner=? AND student=? AND id=? AND version=?""",
+                (*args, data.version),
+            ).rowcount
+        if not ok:
+            raise HTTPException(409, "记录已更新，请重新读取")
+    return dict(id=str(rid), version=data.version + 1, score=score(data.report))
+
+
+def unpack(r):
+    data = dict(r)
+    data.pop("owner")
+    data["day"] = date.fromisoformat(data["day"])
+    data["confirmed"] = bool(data["confirmed"])
+    report = Report.model_validate_json(data.pop("body"))
+    return dict(**data, report=report.model_dump(), score=score(report))
+
+
+@app.get("/students/{sid}/records/{rid}")
+def detail(sid: UUID, rid: UUID, owner=Depends(identity)):
+    with closing(db()) as c:
+        r = c.execute(
+            "SELECT * FROM records WHERE owner=? AND student=? AND id=?",
+            (owner, str(sid), str(rid)),
+        ).fetchone()
+        if not r:
+            raise HTTPException(404, "找不到记录")
+        return unpack(r)
+
+
+def scope(
+    sid: UUID, start: date = date.min, end: date = date.max, owner=Depends(identity)
+):
+    if start > end:
+        raise HTTPException(422, "开始时间晚于结束时间")
+    with closing(db()) as c:
+        check(c, owner, sid)
+    return (owner, str(sid), start.isoformat(), end.isoformat())
+
+
+WHERE = " FROM records WHERE owner=? AND student=? AND day BETWEEN ? AND ? "
+
+
+@app.get("/students/{sid}/records")
+def history(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    args=Depends(scope),
+):
+    with closing(db()) as c:
+        total = c.execute("SELECT count(*)" + WHERE, args).fetchone()[0]
+        items = c.execute(
+            """SELECT id,day,mode,confirmed,version,json_extract(body,'$.title') AS title"""
+            + WHERE
+            + "ORDER BY day DESC,created DESC LIMIT ? OFFSET ?",
+            (*args, limit, offset),
+        )
+        return dict(
+            total=total,
+            items=[dict(dict(r), confirmed=bool(r["confirmed"])) for r in items],
+        )
+
+
+@app.get("/students/{sid}/analysis")
+def analysis(ids: list[UUID] | None = Query(None), args=Depends(scope)):
+    selected = {str(i) for i in ids or []}
+    with closing(db()) as c:
+        rows = [
+            unpack(r)
+            for r in c.execute("SELECT *" + WHERE + "ORDER BY day,created", args)
+            if not selected or r["id"] in selected
+        ]
+    if selected and len(rows) != len(selected):
+        raise HTTPException(422, "部分记录不属于当前范围")
+    return summarize(rows, today())
+
+
+@app.get("/students/{sid}/records/{rid}/download", response_class=PlainTextResponse)
+def download(sid: UUID, rid: UUID, owner=Depends(identity)):
+    record = detail(sid, rid, owner)
+    report = record["report"]
+    lines = [
+        "# " + report["title"],
+        str(record["day"]),
+        "教师已确认" if record["confirmed"] else "待复核",
+    ]
+    for q in report["questions"]:
+        lines.extend(
+            [
+                "## " + q["number"] + " · " + q["topic"],
+                q["status"],
+                q["problem"],
+                "学生作答：" + q["work"],
+            ]
+        )
+        for key, label in [
+            ("first_error", "首错"),
+            ("consequences", "连带影响"),
+            ("hypothesis", "待验证假设"),
+            ("hint", "追问"),
+            ("solution", "解析"),
+            ("check", "复测题"),
+        ]:
+            if q[key]:
+                lines.append(label + "：" + q[key])
+        for step in q["rubric"]:
+            lines.append(f"- {step['criterion']} {step['earned']}/{step['possible']}")
+    return PlainTextResponse(
+        "\n\n".join(lines),
+        headers={"Content-Disposition": f'attachment; filename="{rid}.md"'},
+    )
+
+
+@app.post("/students/{sid}/coaching")
+def coaching(ids: list[UUID] | None = Query(None), args=Depends(scope)):
+    stats = analysis(ids, args)
+    if not stats["total"]:
+        raise HTTPException(422, "暂无独立作答数据")
+    facts = dict(
+        total=stats["total"],
+        hits=stats["hits"],
+        topics=[
+            {k: v for k, v in t.items() if k != "evidence"} for t in stats["topics"]
+        ],
+        errors=[
+            {k: v for k, v in e.items() if k != "evidence"} for e in stats["errors"]
+        ],
+        priorities=[
+            dict(topic=p["topic"], action=p["action"], prerequisites=p["prerequisites"])
+            for p in stats["plan"]
+        ],
+    )
+    charge(args[0])
+    reply = provider.ask(
+        "根据以下完整分组统计，为家教写下节课简报。counts 为各模式[正确数,总数]。"
+        "区分观察和假设，样本少时说明局限。最多选三个重点，各给追问、活动和独立复测标准。"
+        "不能臆测学生心理、具体题目和成绩趋势。"
+        + json.dumps(facts, ensure_ascii=False),
+        [],
+        False,
+    )
+    return dict(reply=reply)
+
+
+@app.get("/legacy")
+def legacy(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=50),
+    auth: HTTPAuthorizationCredentials = Depends(security),
+    owner=Depends(identity),
+):
+    if demo():
+        raise HTTPException(403, "演示环境禁用外部服务")
+    try:
+        r = httpx.get(
+            os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1/analyses",
+            headers=headers(auth.credentials),
+            params=dict(
+                select="id,title,timestamp,result_text",
+                user_id="eq." + owner,
+                order="timestamp.desc,id.desc",
+                limit=limit,
+                offset=offset,
+            ),
+        )
+        return r.raise_for_status().json()
+    except (ValueError, httpx.HTTPError):
+        raise HTTPException(502, "旧记录读取失败，请检查原表和读取权限") from None

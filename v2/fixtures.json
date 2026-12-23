@@ -1,0 +1,601 @@
+{
+  "meta": {
+    "topics": {
+      "集合与逻辑": [],
+      "代数运算": [],
+      "方程与不等式": [
+        "代数运算"
+      ],
+      "函数定义域": [
+        "方程与不等式"
+      ],
+      "函数性质": [
+        "函数定义域"
+      ],
+      "求导": [
+        "代数运算"
+      ],
+      "导数与单调性": [
+        "求导",
+        "方程与不等式"
+      ],
+      "极值与最值": [
+        "导数与单调性"
+      ],
+      "含参分类讨论": [
+        "方程与不等式"
+      ],
+      "三角函数": [
+        "代数运算"
+      ],
+      "向量": [],
+      "数列": [
+        "代数运算"
+      ],
+      "立体几何": [],
+      "解析几何": [
+        "方程与不等式"
+      ],
+      "圆锥曲线": [
+        "解析几何"
+      ],
+      "概率统计": [],
+      "排列组合": [],
+      "复数": [],
+      "其他": []
+    },
+    "errors": [
+      "概念理解",
+      "知识记忆",
+      "审题理解",
+      "数学建模",
+      "解题策略",
+      "运算执行",
+      "逻辑推理",
+      "数学表达",
+      "检验反思",
+      "待确认"
+    ],
+    "demo": true,
+    "today": "2026-12-24",
+    "admin": false
+  },
+  "students": [
+    {
+      "id": "2c0449a6-6d1b-4ba2-9e30-eb940185c222",
+      "name": "小林（示例）"
+    }
+  ],
+  "grade": {
+    "title": "不等式练习 1",
+    "questions": [
+      {
+        "number": "第 3 题",
+        "problem": "解不等式 -2x > 4",
+        "work": "x > -2",
+        "solution": "两边除以 -2，不等号反向，得到 x < -2。",
+        "status": "wrong",
+        "topic": "方程与不等式",
+        "related": [
+          "代数运算"
+        ],
+        "first_error": "写成 x > -2，除以负数后方向未改变",
+        "consequences": "",
+        "error_type": "运算执行",
+        "hypothesis": "可能没有检查除数的符号，需追问验证。",
+        "hint": "取 x=0 代回原式和你的答案，判断一致吗？",
+        "check": "解不等式 -5x < 5，并用一个数检验。",
+        "rubric": [
+          {
+            "criterion": "不等式方向与解集",
+            "earned": 0.0,
+            "possible": 2.0
+          }
+        ]
+      }
+    ]
+  },
+  "records": [
+    {
+      "path": "/students/2c0449a6-6d1b-4ba2-9e30-eb940185c222/records/d33e2981-14dd-4140-8a64-46e6214927a8",
+      "request": {
+        "day": "2026-12-12",
+        "mode": "independent",
+        "confirmed": true,
+        "version": 0,
+        "report": {
+          "title": "不等式练习 1",
+          "questions": [
+            {
+              "number": "第 3 题",
+              "problem": "解不等式 -2x > 4",
+              "work": "x > -2",
+              "solution": "两边除以 -2，不等号反向，得到 x < -2。",
+              "topic": "方程与不等式",
+              "related": [
+                "代数运算"
+              ],
+              "status": "wrong",
+              "rubric": [
+                {
+                  "criterion": "不等式方向与解集",
+                  "earned": 0,
+                  "possible": 2
+                }
+              ],
+              "first_error": "写成 x > -2，除以负数后方向未改变",
+              "error_type": "运算执行",
+              "hypothesis": "可能没有检查除数的符号，需追问验证。",
+              "hint": "取 x=0 代回原式和你的答案，判断一致吗？",
+              "check": "解不等式 -5x < 5，并用一个数检验。"
+            }
+          ]
+        }
+      },
+      "response": {
+        "id": "d33e2981-14dd-4140-8a64-46e6214927a8",
+        "version": 1,
+        "score": {
+          "earned": 0.0,
+          "possible": 2.0,
+          "scored_questions": 1
+        }
+      },
+      "detail": {
+        "student": "2c0449a6-6d1b-4ba2-9e30-eb940185c222",
+        "id": "d33e2981-14dd-4140-8a64-46e6214927a8",
+        "day": "2026-12-12",
+        "mode": "independent",
+        "confirmed": true,
+        "version": 1,
+        "created": "2026-12-24T00:40:35.186111+08:00",
+        "report": {
+          "title": "不等式练习 1",
+          "questions": [
+            {
+              "number": "第 3 题",
+              "problem": "解不等式 -2x > 4",
+              "work": "x > -2",
+              "solution": "两边除以 -2，不等号反向，得到 x < -2。",
+              "status": "wrong",
+              "topic": "方程与不等式",
+              "related": [
+                "代数运算"
+              ],
+              "first_error": "写成 x > -2，除以负数后方向未改变",
+              "consequences": "",
+              "error_type": "运算执行",
+              "hypothesis": "可能没有检查除数的符号，需追问验证。",
+              "hint": "取 x=0 代回原式和你的答案，判断一致吗？",
+              "check": "解不等式 -5x < 5，并用一个数检验。",
+              "rubric": [
+                {
+                  "criterion": "不等式方向与解集",
+                  "earned": 0.0,
+                  "possible": 2.0
+                }
+              ]
+            }
+          ]
+        },
+        "score": {
+          "earned": 0.0,
+          "possible": 2.0,
+          "scored_questions": 1
+        }
+      }
+    },
+    {
+      "path": "/students/2c0449a6-6d1b-4ba2-9e30-eb940185c222/records/1fddc8cd-26df-4887-ab24-de41ebb4f4ee",
+      "request": {
+        "day": "2026-12-15",
+        "mode": "independent",
+        "confirmed": true,
+        "version": 0,
+        "report": {
+          "title": "不等式练习 2",
+          "questions": [
+            {
+              "number": "第 3 题",
+              "problem": "解不等式 -3x > 6",
+              "work": "x > -2",
+              "solution": "两边除以 -3，不等号反向，得到 x < -2。",
+              "topic": "方程与不等式",
+              "related": [
+                "代数运算"
+              ],
+              "status": "wrong",
+              "rubric": [
+                {
+                  "criterion": "不等式方向与解集",
+                  "earned": 0,
+                  "possible": 2
+                }
+              ],
+              "first_error": "写成 x > -2，除以负数后方向未改变",
+              "error_type": "运算执行",
+              "hypothesis": "可能没有检查除数的符号，需追问验证。",
+              "hint": "取 x=0 代回原式和你的答案，判断一致吗？",
+              "check": "解不等式 -6x < 6，并用一个数检验。"
+            }
+          ]
+        }
+      },
+      "response": {
+        "id": "1fddc8cd-26df-4887-ab24-de41ebb4f4ee",
+        "version": 1,
+        "score": {
+          "earned": 0.0,
+          "possible": 2.0,
+          "scored_questions": 1
+        }
+      },
+      "detail": {
+        "student": "2c0449a6-6d1b-4ba2-9e30-eb940185c222",
+        "id": "1fddc8cd-26df-4887-ab24-de41ebb4f4ee",
+        "day": "2026-12-15",
+        "mode": "independent",
+        "confirmed": true,
+        "version": 1,
+        "created": "2026-12-24T00:40:35.202986+08:00",
+        "report": {
+          "title": "不等式练习 2",
+          "questions": [
+            {
+              "number": "第 3 题",
+              "problem": "解不等式 -3x > 6",
+              "work": "x > -2",
+              "solution": "两边除以 -3，不等号反向，得到 x < -2。",
+              "status": "wrong",
+              "topic": "方程与不等式",
+              "related": [
+                "代数运算"
+              ],
+              "first_error": "写成 x > -2，除以负数后方向未改变",
+              "consequences": "",
+              "error_type": "运算执行",
+              "hypothesis": "可能没有检查除数的符号，需追问验证。",
+              "hint": "取 x=0 代回原式和你的答案，判断一致吗？",
+              "check": "解不等式 -6x < 6，并用一个数检验。",
+              "rubric": [
+                {
+                  "criterion": "不等式方向与解集",
+                  "earned": 0.0,
+                  "possible": 2.0
+                }
+              ]
+            }
+          ]
+        },
+        "score": {
+          "earned": 0.0,
+          "possible": 2.0,
+          "scored_questions": 1
+        }
+      }
+    },
+    {
+      "path": "/students/2c0449a6-6d1b-4ba2-9e30-eb940185c222/records/a79d1587-d0cc-48a4-9715-253737804997",
+      "request": {
+        "day": "2026-12-18",
+        "mode": "correction",
+        "confirmed": true,
+        "version": 0,
+        "report": {
+          "title": "不等式练习 3",
+          "questions": [
+            {
+              "number": "第 3 题",
+              "problem": "解不等式 -4x > 8",
+              "work": "x < -2",
+              "solution": "两边除以 -4，不等号反向，得到 x < -2。",
+              "topic": "方程与不等式",
+              "related": [
+                "代数运算"
+              ],
+              "status": "correct",
+              "rubric": [
+                {
+                  "criterion": "不等式方向与解集",
+                  "earned": 2,
+                  "possible": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "response": {
+        "id": "a79d1587-d0cc-48a4-9715-253737804997",
+        "version": 1,
+        "score": {
+          "earned": 2.0,
+          "possible": 2.0,
+          "scored_questions": 1
+        }
+      },
+      "detail": {
+        "student": "2c0449a6-6d1b-4ba2-9e30-eb940185c222",
+        "id": "a79d1587-d0cc-48a4-9715-253737804997",
+        "day": "2026-12-18",
+        "mode": "correction",
+        "confirmed": true,
+        "version": 1,
+        "created": "2026-12-24T00:40:35.221268+08:00",
+        "report": {
+          "title": "不等式练习 3",
+          "questions": [
+            {
+              "number": "第 3 题",
+              "problem": "解不等式 -4x > 8",
+              "work": "x < -2",
+              "solution": "两边除以 -4，不等号反向，得到 x < -2。",
+              "status": "correct",
+              "topic": "方程与不等式",
+              "related": [
+                "代数运算"
+              ],
+              "first_error": "",
+              "consequences": "",
+              "error_type": "",
+              "hypothesis": "",
+              "hint": "",
+              "check": "",
+              "rubric": [
+                {
+                  "criterion": "不等式方向与解集",
+                  "earned": 2.0,
+                  "possible": 2.0
+                }
+              ]
+            }
+          ]
+        },
+        "score": {
+          "earned": 2.0,
+          "possible": 2.0,
+          "scored_questions": 1
+        }
+      }
+    },
+    {
+      "path": "/students/2c0449a6-6d1b-4ba2-9e30-eb940185c222/records/296f1949-31a1-4750-be4a-45577bd5e1b5",
+      "request": {
+        "day": "2026-12-21",
+        "mode": "retest",
+        "confirmed": true,
+        "version": 0,
+        "report": {
+          "title": "不等式练习 4",
+          "questions": [
+            {
+              "number": "第 3 题",
+              "problem": "解不等式 -5x > 10",
+              "work": "x < -2",
+              "solution": "两边除以 -5，不等号反向，得到 x < -2。",
+              "topic": "方程与不等式",
+              "related": [
+                "代数运算"
+              ],
+              "status": "correct",
+              "rubric": [
+                {
+                  "criterion": "不等式方向与解集",
+                  "earned": 2,
+                  "possible": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "response": {
+        "id": "296f1949-31a1-4750-be4a-45577bd5e1b5",
+        "version": 1,
+        "score": {
+          "earned": 2.0,
+          "possible": 2.0,
+          "scored_questions": 1
+        }
+      },
+      "detail": {
+        "student": "2c0449a6-6d1b-4ba2-9e30-eb940185c222",
+        "id": "296f1949-31a1-4750-be4a-45577bd5e1b5",
+        "day": "2026-12-21",
+        "mode": "retest",
+        "confirmed": true,
+        "version": 1,
+        "created": "2026-12-24T00:40:35.234096+08:00",
+        "report": {
+          "title": "不等式练习 4",
+          "questions": [
+            {
+              "number": "第 3 题",
+              "problem": "解不等式 -5x > 10",
+              "work": "x < -2",
+              "solution": "两边除以 -5，不等号反向，得到 x < -2。",
+              "status": "correct",
+              "topic": "方程与不等式",
+              "related": [
+                "代数运算"
+              ],
+              "first_error": "",
+              "consequences": "",
+              "error_type": "",
+              "hypothesis": "",
+              "hint": "",
+              "check": "",
+              "rubric": [
+                {
+                  "criterion": "不等式方向与解集",
+                  "earned": 2.0,
+                  "possible": 2.0
+                }
+              ]
+            }
+          ]
+        },
+        "score": {
+          "earned": 2.0,
+          "possible": 2.0,
+          "scored_questions": 1
+        }
+      }
+    }
+  ],
+  "history": {
+    "total": 4,
+    "items": [
+      {
+        "id": "296f1949-31a1-4750-be4a-45577bd5e1b5",
+        "day": "2026-12-21",
+        "mode": "retest",
+        "confirmed": true,
+        "version": 1,
+        "title": "不等式练习 4"
+      },
+      {
+        "id": "a79d1587-d0cc-48a4-9715-253737804997",
+        "day": "2026-12-18",
+        "mode": "correction",
+        "confirmed": true,
+        "version": 1,
+        "title": "不等式练习 3"
+      },
+      {
+        "id": "1fddc8cd-26df-4887-ab24-de41ebb4f4ee",
+        "day": "2026-12-15",
+        "mode": "independent",
+        "confirmed": true,
+        "version": 1,
+        "title": "不等式练习 2"
+      },
+      {
+        "id": "d33e2981-14dd-4140-8a64-46e6214927a8",
+        "day": "2026-12-12",
+        "mode": "independent",
+        "confirmed": true,
+        "version": 1,
+        "title": "不等式练习 1"
+      }
+    ]
+  },
+  "analysis": {
+    "records": 4,
+    "excluded": {},
+    "topics": [
+      {
+        "topic": "方程与不等式",
+        "state": "初步掌握",
+        "hits": 1,
+        "total": 3,
+        "counts": {
+          "independent": [
+            0,
+            2
+          ],
+          "retest": [
+            1,
+            1
+          ],
+          "assisted": [
+            0,
+            0
+          ],
+          "correction": [
+            1,
+            1
+          ]
+        },
+        "error_days": 2,
+        "evidence": [
+          {
+            "id": "d33e2981-14dd-4140-8a64-46e6214927a8",
+            "number": "第 3 题",
+            "day": "2026-12-12",
+            "mode": "independent",
+            "correct": false
+          },
+          {
+            "id": "1fddc8cd-26df-4887-ab24-de41ebb4f4ee",
+            "number": "第 3 题",
+            "day": "2026-12-15",
+            "mode": "independent",
+            "correct": false
+          },
+          {
+            "id": "a79d1587-d0cc-48a4-9715-253737804997",
+            "number": "第 3 题",
+            "day": "2026-12-18",
+            "mode": "correction",
+            "correct": true
+          },
+          {
+            "id": "296f1949-31a1-4750-be4a-45577bd5e1b5",
+            "number": "第 3 题",
+            "day": "2026-12-21",
+            "mode": "retest",
+            "correct": true
+          }
+        ]
+      }
+    ],
+    "plan": [
+      {
+        "topic": "方程与不等式",
+        "error_days": 2,
+        "prerequisites": [
+          "代数运算"
+        ],
+        "due": "2026-12-28",
+        "overdue": false,
+        "source": {
+          "id": "1fddc8cd-26df-4887-ab24-de41ebb4f4ee",
+          "number": "第 3 题",
+          "day": "2026-12-15",
+          "mode": "independent",
+          "correct": false,
+          "evidence": "写成 x > -2，除以负数后方向未改变",
+          "hint": "取 x=0 代回原式和你的答案，判断一致吗？",
+          "check": "解不等式 -6x < 6，并用一个数检验。"
+        },
+        "action": "另出同知识点变式，独立复测"
+      }
+    ],
+    "summary": [
+      "范围内共 4 份记录，独立作答与独立复测共 3 题，答对 1 题。",
+      "方程与不等式在 2 个作业日出现错误。最近一次见 2026-12-15 的第 3 题。另出同知识点变式，独立复测。"
+    ],
+    "hits": 1,
+    "total": 3,
+    "errors": [
+      {
+        "topic": "方程与不等式",
+        "error_type": "运算执行",
+        "count": 2,
+        "evidence": [
+          {
+            "id": "d33e2981-14dd-4140-8a64-46e6214927a8",
+            "number": "第 3 题",
+            "day": "2026-12-12",
+            "mode": "independent",
+            "correct": false,
+            "evidence": "写成 x > -2，除以负数后方向未改变",
+            "hint": "取 x=0 代回原式和你的答案，判断一致吗？",
+            "check": "解不等式 -5x < 5，并用一个数检验。"
+          },
+          {
+            "id": "1fddc8cd-26df-4887-ab24-de41ebb4f4ee",
+            "number": "第 3 题",
+            "day": "2026-12-15",
+            "mode": "independent",
+            "correct": false,
+            "evidence": "写成 x > -2，除以负数后方向未改变",
+            "hint": "取 x=0 代回原式和你的答案，判断一致吗？",
+            "check": "解不等式 -6x < 6，并用一个数检验。"
+          }
+        ]
+      }
+    ]
+  }
+}
