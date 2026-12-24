@@ -47,6 +47,11 @@ def normalize_url(value):
 def category(exc):
     message = str(exc).lower()
     for label, terms in {
+        "placeholder": ("placeholder",),
+        "encoding": ("invalid percent", "utf-8", "percent-encoded"),
+        "port": ("invalid integer value", "invalid port"),
+        "option": ("invalid uri query parameter", "invalid connection option"),
+        "noturi": ('missing "="', "expected key=value", "invalid connection string"),
         "password": (
             "password authentication failed",
             "wrong password",
@@ -60,7 +65,7 @@ def category(exc):
             "getaddrinfo",
         ),
         "ipv6": ("network is unreachable", "no route to host"),
-        "syntax": ("invalid", "missing", "placeholder", "expected", "unsupported"),
+        "syntax": ("invalid", "missing", "expected", "unsupported"),
         "timeout": ("timed out", "timeout"),
         "tls": ("ssl", "certificate"),
         "capacity": ("maxclients", "too many", "pool_size"),
@@ -89,7 +94,10 @@ def connect():
             prepare_threshold=None,
         )
     except (psycopg.Error, ValueError, IndexError) as exc:
-        logging.warning("yuanshu-db: %s", category(exc))
+        scheme = "uri" if url.startswith(("postgresql://", "postgres://")) else "nonuri"
+        logging.warning(
+            "yuanshu-db: %s %s %s", category(exc), scheme, type(exc).__name__
+        )
         raise RuntimeError(
             "Cannot connect to PostgreSQL. Check DATABASE_URL and pooler."
         ) from None
