@@ -75,13 +75,35 @@ def category(exc):
     return "connection"
 
 
+def database_params(value):
+    """Support a raw password only when a Supabase pooler is explicitly configured."""
+    pooler = os.getenv("SUPABASE_POOLER_HOST", "").strip().lower()
+    if pooler and not re.match(
+        r"""^(?:(?:DATABASE_URL|DIRECT_URL)\s*=\s*)?["']?postgres(?:ql)?://""",
+        value.strip(),
+    ):
+        ref = re.fullmatch(
+            r"https://([a-z0-9]+)\.supabase\.co/?",
+            os.getenv("SUPABASE_URL", "").strip(),
+        )
+        if not ref or not re.fullmatch(r"[a-z0-9-]+\.pooler\.supabase\.com", pooler):
+            raise ValueError("invalid pooler configuration")
+        return dict(
+            host=pooler,
+            user="postgres." + ref.group(1),
+            password=value,
+            dbname="postgres",
+            port="5432",
+        )
+    return conninfo_to_dict(normalize_url(value))
+
+
 def connect():
     url = os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("DATABASE_URL is required")
     try:
-        url = normalize_url(url)
-        params = conninfo_to_dict(url)
+        params = database_params(url)
         host = params.get("host", "")
         params.pop("sslmode", None)
         params.pop("connect_timeout", None)

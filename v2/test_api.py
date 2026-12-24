@@ -142,6 +142,26 @@ class Tests(unittest.TestCase):
             self.assertEqual(cfg["host"], "example.invalid")
             self.assertEqual(cfg["sslmode"], "require")
 
+    def test_pooler_password(self):
+        from storage import database_params
+
+        with patch.dict(
+            os.environ,
+            SUPABASE_URL="https://example.supabase.co",
+            SUPABASE_POOLER_HOST="aws-0-example.pooler.supabase.com",
+        ):
+            result = database_params("p@ss/#?%21")
+            self.assertEqual(result["user"], "postgres.example")
+            self.assertEqual(result["password"], "p@ss/#?%21")
+            self.assertEqual(result["port"], "5432")
+            self.assertEqual(
+                database_params("postgresql://u:p@localhost/postgres")["host"],
+                "localhost",
+            )
+            os.environ["SUPABASE_POOLER_HOST"] = "bad.example"
+            with self.assertRaises(ValueError):
+                database_params("test")
+
     def test_history(self):
         p, data = self.add(0, size=20000)
         for i in range(1, 30):

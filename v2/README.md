@@ -21,6 +21,8 @@
 | DAILY_LIMIT | 每位教师与其学生共享的每日请求上限，默认 20 |
 | PYTHON_VERSION | 使用 3.12 系列 |
 
+也可分开填写连接信息。设置 SUPABASE_POOLER_HOST 为 Connect 里 Session pooler 的主机名（不含协议、端口或路径），DATABASE_URL 就可以只填原始数据库密码，不加引号、不做 URL 编码。应用通过 SUPABASE_URL 取得项目标识并使用 5432 端口。完整 URI 仍然优先。
+
 ## 使用
 
 - 教师用原 Supabase 邮箱密码登录，在学生档案新建学生，签发有效期 7 天的访问码。再次签发或撤销将使旧码失效。仅向学生本人私发访问码和 /student 链接。登录凭据只保存在当前页面内存里，刷新需重新登录。
