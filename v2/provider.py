@@ -2,10 +2,14 @@ import base64
 import io
 import json
 import os
+import logging
+from pydantic import ValidationError
+
+log = logging.getLogger('uvicorn.error')
 
 import httpx
 from fastapi import HTTPException
-from learning import ERRORS, TOPICS, Report
+from learning import ERRORS, TOPICS, Report, Question
 from PIL import Image, ImageOps
 
 INSTRUCTIONS = (
@@ -75,10 +79,10 @@ def ask(prompt, parts, grading=True):
         )
         choice = res.raise_for_status().json()["choices"][0]
         if choice.get("finish_reason") == "length":
-            raise ValueError()
+            raise HTTPException(502, "批改结果超出模型输出长度，请拆分作业后提交")
         raw = choice["message"]["content"].strip()
         if not raw:
-            raise ValueError()
+            raise HTTPException(502, "模型没有返回正文，请稍后重试")
         if grading:
             return Report.model_validate_json(
                 raw.removeprefix("```json")
@@ -87,14 +91,32 @@ def ask(prompt, parts, grading=True):
                 .strip()
             )
         return raw
-    except (
-        httpx.HTTPError,
-        KeyError,
-        IndexError,
-        ValueError,
-        TypeError,
-        AttributeError,
-    ):
-        raise HTTPException(
-            502, "模型不可用、截断或返回格式不合格，请减少页数再试"
-        ) from None
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        # Only record known categories, never response bodies, credentials or homework.
+        body = exc.response.text.lower()
+        markers = [k for k in ("model_not_found", "invalid_api_key", "quota", "balance",
+                   "max_tokens", "temperature", "image_url", "unsupported", "no available channel",
+                   "额度", "余额", "渠道", "令牌", "模型不存在") if k in body]
+        log.warning("model upstream status=%s categories=%s", status, markers)
+        detail = {
+            401: "模型服务密钥验证失败，请联系管理员",
+            402: "模型服务余额不足，请联系管理员",
+            403: "模型服务拒绝访问，请联系管理员检查权限",
+            404: "模型接口地址或模型名无效，请联系管理员",
+            413: "图片超过模型服务大小限制，请压缩后提交",
+            429: "模型服务限流或额度不足，请稍后重试或联系管理员",
+        }.get(status, f"模型服务请求失败（HTTP {status}），请联系管理员")
+        raise HTTPException(502, detail) from None
+    except httpx.TimeoutException:
+        log.warning("model timeout")
+        raise HTTPException(504, "模型响应超时，请稍后重试") from None
+    except ValidationError as exc:
+        fields = set(Report.model_fields) | set(Question.model_fields)
+        issues = [(tuple(i if isinstance(i,int) or i in fields else "?" for i in e["loc"]), e["type"])
+                  for e in exc.errors(include_input=False, include_context=False)[:5]]
+        log.warning("model invalid report %s", issues)
+        raise HTTPException(502, "模型返回的批改报告不完整或格式有误，请重试") from None
+    except (httpx.HTTPError, KeyError, IndexError, ValueError, TypeError, AttributeError) as exc:
+        log.warning("model response failure %s", type(exc).__name__)
+        raise HTTPException(502, "模型连接或响应异常，请联系管理员检查服务") from None
