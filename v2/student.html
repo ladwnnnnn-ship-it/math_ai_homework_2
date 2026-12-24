@@ -248,7 +248,7 @@ function upload(){
  (files.length?'':'<div class=file><b>等待添加照片</b>照片会按这里的顺序提交</div>')+
  '<label class="flex mode">作答方式<select '+(busy?'disabled':'')+' onchange="mode=this.value">'+[['unknown','未标记'],['independent','独立完成'],['assisted','使用过提示']].map(([v,s])=>'<option value="'+v+'" '+(v===mode?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
  '<p class=sub>'+(preview?'离线预览可选图和排序。请在教师提供的服务网址输入学生访问码后提交。':demo?'演示服务仅供预览。':'提交后，照片将发送给配置的 AI 服务批改。只有教师确认后的独立练习才计入分析。')+'</p>'+
- '<button class=go '+(!files.length||busy||preview||demo?'disabled':'')+' onclick="send()">'+(busy?'批改中…':'提交批改')+'</button><div role=status class="msg '+(receipt?.saved?'ok':'')+'">'+esc(message)+'</div></section>'+
+ '<button class=go '+(!files.length||busy||preview||demo?'disabled':'')+' onclick="send()">'+(busy?'正在批改，题目较多时会自动分段…':'提交批改')+'</button><div role=status class="msg '+(receipt?.saved?'ok':'')+'">'+esc(message)+'</div></section>'+
  (receipt?'<section class=report><h2>'+esc(receipt.report.title)+'</h2>'+receipt.report.questions.map(q=>'<details><summary>'+esc(q.number)+' · '+({correct:'正确',wrong:'需订正',blank:'未作答',unclear:'需复核'}[q.status])+'</summary>'+mathMD(q.problem+'\n\n'+q.first_error+'\n\n'+q.solution)+'</details>').join('')+'</section>':'')
 }
 function move(i){[files[i-1],files[i]]=[files[i],files[i-1]];upload()}

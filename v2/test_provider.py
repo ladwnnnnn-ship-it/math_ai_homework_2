@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import patch
 
@@ -52,3 +53,72 @@ class ProviderTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as err:
             provider.read_choice(response("<html>private</html>"))
         self.assertNotIn("private", err.exception.detail)
+
+    def test_truncation_then_split_and_restore_order(self):
+        def call(prompt, parts, mode):
+            if mode == "full":
+                raise provider.Truncated()
+            if mode == "index":
+                return provider.Index(
+                    title="测试", numbers=[str(i) for i in range(1, 9)]
+                )
+            ids = json.loads(prompt.split("：")[-1])
+            if len(ids) > 3:
+                raise provider.Truncated()
+            return provider.Report(
+                title="批次",
+                questions=[
+                    provider.Question(
+                        number=n,
+                        problem="x",
+                        work="",
+                        solution="x",
+                        topic="其他",
+                        status="blank",
+                    )
+                    for n in reversed(ids)
+                ],
+            )
+
+        with patch("provider._call", side_effect=call):
+            report = provider.ask("grade", [])
+        self.assertEqual([q.number for q in report.questions], list("12345678"))
+
+    def test_missing_number_not_saved(self):
+        index = provider.Index(title="测试", numbers=["1", "2"])
+        incomplete = provider.Report(
+            title="测试",
+            questions=[
+                provider.Question(
+                    number="1",
+                    problem="x",
+                    work="",
+                    solution="x",
+                    topic="其他",
+                    status="blank",
+                )
+            ],
+        )
+        with patch(
+            "provider._call", side_effect=[index, incomplete, incomplete, incomplete]
+        ):
+            with self.assertRaises(HTTPException):
+                provider.ask("grade", [])
+
+    @patch.dict(
+        "os.environ",
+        THIRD_API_KEY="dummy",
+        THIRD_BASE_URL="https://example.invalid",
+        THIRD_MODEL="dummy",
+    )
+    @patch("provider.httpx.post")
+    def test_supported_limit_fallback(self, post):
+        post.side_effect = [
+            response("max_tokens", 400),
+            response(
+                '{"choices":[{"message":{"content":"x"},"finish_reason":"length"}]}'
+            ),
+        ]
+        with self.assertRaises(provider.Truncated):
+            provider._call("grade", [], "full")
+        self.assertEqual(post.call_args.kwargs["json"]["max_tokens"], 16000)
