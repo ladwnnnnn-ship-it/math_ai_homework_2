@@ -8,6 +8,66 @@ from contextlib import contextmanager, closing
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.conninfo import conninfo_to_dict
+from urllib.parse import quote, unquote
+import logging
+import re
+
+
+def normalize_url(value):
+    # Accept either a bare URI or an assignment copied from the Connect dialog.
+    url = re.sub(r"^(?:DATABASE_URL|DIRECT_URL)\s*=\s*", "", value.strip()).strip()
+    if url[:1] in ('"', "'") and url.endswith(url[0]):
+        url = url[1:-1]
+    if not url.startswith(("postgresql://", "postgres://")):
+        return url
+    head, sep, host = url.rpartition("@")
+    if sep and "://" in head and ":" in head.split("://", 1)[1]:
+        user, password = head.split("://", 1)[1].split(":", 1)
+        if password in ("[YOUR-PASSWORD]", "YOUR-PASSWORD", ""):
+            raise ValueError("placeholder")
+        encoded = quote(unquote(password, errors="strict"), safe="")
+        url = "postgresql://" + user + ":" + encoded + "@" + host
+    uri, _, query = url.partition("?")
+    kept = [
+        pair
+        for pair in query.split("&")
+        if pair
+        and pair.split("=")[0]
+        not in {
+            "pgbouncer",
+            "connection_limit",
+            "pool_timeout",
+            "schema",
+            "statement_cache_size",
+        }
+    ]
+    return uri + ("?" + "&".join(kept) if kept else "")
+
+
+def category(exc):
+    message = str(exc).lower()
+    for label, terms in {
+        "password": (
+            "password authentication failed",
+            "wrong password",
+            "invalid password",
+        ),
+        "tenant": ("tenant or user not found", "tenant not found"),
+        "host": (
+            "could not translate",
+            "name or service",
+            "resolve host",
+            "getaddrinfo",
+        ),
+        "ipv6": ("network is unreachable", "no route to host"),
+        "syntax": ("invalid", "missing", "placeholder", "expected", "unsupported"),
+        "timeout": ("timed out", "timeout"),
+        "tls": ("ssl", "certificate"),
+        "capacity": ("maxclients", "too many", "pool_size"),
+    }.items():
+        if any(t in message for t in terms):
+            return label
+    return "connection"
 
 
 def connect():
@@ -15,16 +75,21 @@ def connect():
     if not url:
         raise RuntimeError("DATABASE_URL is required")
     try:
-        host = conninfo_to_dict(url).get("host", "")
+        url = normalize_url(url)
+        params = conninfo_to_dict(url)
+        host = params.get("host", "")
+        params.pop("sslmode", None)
+        params.pop("connect_timeout", None)
         ssl = "disable" if host in ("localhost", "127.0.0.1", "::1") else "require"
         return psycopg.connect(
-            url,
+            **params,
             connect_timeout=12,
             sslmode=ssl,
             row_factory=dict_row,
             prepare_threshold=None,
         )
-    except psycopg.Error:
+    except (psycopg.Error, ValueError, IndexError) as exc:
+        logging.warning("yuanshu-db: %s", category(exc))
         raise RuntimeError(
             "Cannot connect to PostgreSQL. Check DATABASE_URL and pooler."
         ) from None

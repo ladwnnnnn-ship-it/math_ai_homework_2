@@ -132,6 +132,16 @@ class Tests(unittest.TestCase):
             self.assertEqual(self.c.get("/teacher").status_code, 200)
             self.assertEqual(self.c.get("/teacher.js").status_code, 200)
 
+    def test_pooler_uri(self):
+        from storage import normalize_url, conninfo_to_dict
+
+        for pw in ("a@b#/c?", "a%40b%23%2Fc%3F"):
+            uri = f'DIRECT_URL="postgresql://postgres.ref:{pw}@example.invalid:5432/postgres?pgbouncer=true&sslmode=require"'
+            cfg = conninfo_to_dict(normalize_url(uri))
+            self.assertEqual(cfg["password"], "a@b#/c?")
+            self.assertEqual(cfg["host"], "example.invalid")
+            self.assertEqual(cfg["sslmode"], "require")
+
     def test_history(self):
         p, data = self.add(0, size=20000)
         for i in range(1, 30):
