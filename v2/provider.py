@@ -59,6 +59,8 @@ def images(files):
 
 def completion_url(base):
     base = base.strip().rstrip("/")
+    if not urlsplit(base).path:
+        base += "/v1"
     if base.endswith("/chat/completions"):
         return base
     return base + "/chat/completions"
@@ -125,15 +127,6 @@ def ask(prompt, parts, grading=True):
             timeout=150,
         )
         res = httpx.post(url, **options)
-        if urlsplit(url).path == "/chat/completions" and (
-            res.status_code == 404
-            or (res.status_code == 200 and res.content.lstrip().startswith(b"<"))
-        ):
-            log.warning("model unversioned route missing, using /v1")
-            res = httpx.post(
-                url.removesuffix("/chat/completions") + "/v1/chat/completions",
-                **options,
-            )
         choice = read_choice(res)
         if choice.get("finish_reason") == "length":
             raise HTTPException(502, "批改结果超出模型输出长度，请拆分作业后提交")

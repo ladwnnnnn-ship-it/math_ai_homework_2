@@ -15,7 +15,7 @@
 | SUPABASE_ANON_KEY | 项目的 publishable 或 legacy anon key，不填 service_role |
 | TEACHER_IDS | 获准登录的教师 UUID，多个以英文逗号分隔 |
 | ADMIN_IDS | 可选，启用助教的教师 UUID |
-| THIRD_BASE_URL | OpenAI 兼容接口根地址，沿用旧站设置，代码追加 /chat/completions |
+| THIRD_BASE_URL | OpenAI 兼容接口根地址，仅填域名时默认使用 /v1/chat/completions，也可填写带版本的根地址或完整的 /chat/completions 地址 |
 | THIRD_API_KEY | 模型服务密钥 |
 | THIRD_MODEL | 支持图像和文本的模型名 |
 | DAILY_LIMIT | 每位教师与其学生共享的每日请求上限，默认 20 |
