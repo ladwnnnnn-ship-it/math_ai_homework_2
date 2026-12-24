@@ -68,7 +68,7 @@ function clearFiles(){files.forEach(f=>URL.revokeObjectURL(f.url));files=[]}
 $('student').onchange=()=>{sid=$('student').value;chosen.clear();clearFiles();record=null;offset=0;gotoPage(0)}
 $('login').onsubmit=async e=>{
  e.preventDefault();$('info').textContent='正在登录…'
- try{await auth(Object.fromEntries(new FormData(e.target)));e.target.reset();await start()}catch(err){$('info').textContent=err.message}
+ try{await auth(Object.fromEntries(new FormData(e.target)));e.target.reset();if(session.role==='student'){sessionStorage.setItem('ys-handoff',JSON.stringify(session));location.replace('/student');return}await start()}catch(err){$('info').textContent=err.message}
 }
 function jump(hash){if(location.hash==='#'+hash)route();else location.hash=hash}
 function gotoPage(n){jump(paths[n])}
@@ -117,9 +117,24 @@ async function route(){
  }catch(e){if(ver===epoch){$('page').innerHTML='<button class=link onclick="route()">重新加载</button>';showError(e)}}
 }
 window.onhashchange=route
+function invitePanel(){
+ if(!meta.admin)return ''
+ return panel('<h3>学生注册邀请码</h3><p>新学生在 <a href="/student#register" target="_blank">邀请注册页</a> 填写。每个码仅限一人，有效期 7 天。已有邮箱账号直接登录即可。</p><div class=row><button class=primary onclick="run(makeInvite)">生成邀请码</button><button onclick="run(showInvites)">管理未使用的邀请码</button></div><p id=issued></p><div id=available></div>')
+}
+async function makeInvite(){
+ const r=await api('/invites','POST')
+ $('issued').innerHTML='邀请码 <strong>'+esc(r.code)+'</strong>　<button id=copyCode>复制</button><br><small>编号 '+esc(r.id.slice(0,8))+' · 仅本次显示，请私发给学生。</small>'
+ $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(r.code);$('copyCode').textContent='已复制'}catch{$('copyCode').textContent='请手动复制'}}
+ await showInvites()
+}
+async function showInvites(){
+ const list=await api('/invites')
+ $('available').innerHTML=list.map(r=>'<div class=row><small>编号 '+esc(r.id.slice(0,8))+' · '+esc(new Date(r.expires).toLocaleString())+' 到期</small><button data-revoke="'+esc(r.id)+'">撤销</button></div>').join('')||'<p>没有未使用的邀请码。</p>'
+ $('available').querySelectorAll('button').forEach(b=>b.onclick=()=>run(async()=>{await api('/invites/'+b.dataset.revoke,'DELETE');$('issued').textContent='';await showInvites()}))
+}
 function profiles(){
- return heading('学生档案')+panel('<form class=row id=newStudent onsubmit="event.preventDefault();run(createStudent)"><label style="flex:1">学生姓名或代号<input name=name required maxlength=50></label><button class=primary>＋ 新建档案</button></form>')+
- (sid?panel('<h3>'+esc(students.find(s=>s.id===sid).name)+' · 学生访问</h3><p>学生打开 <a href="/student" target=_blank>'+esc(location.origin)+'/student</a>，在「我的」输入访问码。有效期 7 天，重新签发后旧码立即失效。请只私发给本人。</p><div class=row><button class=primary onclick="issue(false)">签发访问码</button><button onclick="issue(true)">撤销访问码</button></div><p id=pin></p>')+panel(students.map(s=>'<button class=record onclick="selectStudent(this)" data-id="'+esc(s.id)+'">'+esc(s.name)+'　查看学情 →</button>').join('')):'')
+ return heading('学生档案')+invitePanel()+panel('<form class=row id=newStudent onsubmit="event.preventDefault();run(createStudent)"><label style="flex:1">学生姓名或代号<input name=name required maxlength=50></label><button class=primary>＋ 新建档案</button></form>')+
+ (sid?panel('<h3>'+esc(students.find(s=>s.id===sid).name)+' · 学生访问</h3><p>学生打开 <a href="/student" target=_blank>'+esc(location.origin)+'/student</a>，选择「学生访问码登录」。有效期 7 天，重新签发后旧码立即失效。请只私发给本人。</p><div class=row><button class=primary onclick="issue(false)">签发访问码</button><button onclick="issue(true)">撤销访问码</button></div><p id=pin></p>')+panel(students.map(s=>'<button class=record onclick="selectStudent(this)" data-id="'+esc(s.id)+'">'+esc(s.name)+'　查看学情 →</button>').join('')):'')
 }
 function selectStudent(el){$('student').value=el.dataset.id;$('student').onchange()}
 async function createStudent(){
@@ -240,4 +255,6 @@ async function download(){
  let url=URL.createObjectURL(await api(base()+'/records/'+record.id+'/download','GET',null,true))
  let a=document.createElement('a');a.href=url;a.download=record.id+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
-request('/auth/config').then(async c=>{if(c.demo){session={access_token:'demo'};expires=Infinity;await start()}}).catch(e=>$('info').textContent=e.message)
+if(sessionStorage.getItem('ys-handoff')){
+ session=JSON.parse(sessionStorage.getItem('ys-handoff'));sessionStorage.removeItem('ys-handoff');expires=Date.now()+1000*(session.expires_in-60);start().catch(e=>$('info').textContent=e.message)
+}else request('/auth/config').then(async c=>{if(c.demo){session={access_token:'demo'};expires=Infinity;await start()}}).catch(e=>$('info').textContent=e.message)

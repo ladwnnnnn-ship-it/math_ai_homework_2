@@ -126,6 +126,7 @@ section{background:#fff;margin-top:15px;padding:25px;border-radius:21px;box-shad
 body{--a:#4949c9;--accent:#ffad59;--tint:#e8eaff;--bg:#f5f6fc;--ink:#202242;padding-bottom:calc(100px + env(safe-area-inset-bottom))}header,main{max-width:680px}header{padding-bottom:12px}section{margin-top:13px;padding:19px 21px;border-radius:18px}h1{margin:0;font-size:23px}h2{margin:0;font-size:16px}small,.muted,footer{font-size:12px;color:var(--mut);line-height:1.65}.flex,.navrow,.focus{display:flex;align-items:center;justify-content:space-between}.navrow{margin:9px 2px 16px}.navrow select,select{background:white;border:1px solid var(--border);border-radius:10px;font:inherit;color:inherit;padding:8px 10px;font-size:13px}.feature{color:var(--a);background:linear-gradient(115deg,var(--tint),white 150%);padding-bottom:12px}.feature h2{color:var(--ink)}.big{font:650 34px "Segoe UI",sans-serif;letter-spacing:-1px;line-height:1.4}.figure{display:flex;gap:12px;align-items:baseline}.figure small{color:var(--ink)}.chart{width:100%;position:relative;margin-top:4px}.chart svg{display:block;overflow:visible}.point{position:absolute;transform:translate(-50%,-50%);width:27px;height:27px;display:grid;place-items:center}.point:after{content:'';width:7px;height:7px;border-radius:50%;border:2px solid var(--a);background:white}.point[aria-pressed=true]:after{background:var(--a);border-color:white;box-shadow:0 0 0 5px var(--tint)}.xlab{position:absolute;font:11px "Segoe UI",sans-serif;transform:translateX(-50%);color:var(--mut);bottom:0}.readout{font-size:12px;padding:9px 0 0;text-align:center;min-height:26px}.dist{display:flex;align-items:end;gap:9px;margin-top:12px}.bucket{flex:1;text-align:center;font-size:11px;color:var(--mut)}.bucket b{font:600 13px "Segoe UI",sans-serif;color:var(--ink)}.bucket i{display:block;background:var(--tint);border-radius:6px 6px 2px 2px;margin:3px auto 6px;max-width:49px}.bucket.best i{background:var(--a)}.focus{gap:12px;font-size:13px;margin-top:15px}.focus span{width:32%}.track{flex:1;background:var(--bg);height:8px;border-radius:10px}.track div{border-radius:10px;height:100%;background:var(--a)}.focus:first-of-type .track div{background:var(--accent)}.focus small{min-width:68px;text-align:right;color:var(--ink)}.empty{margin:20px 0;color:var(--mut);line-height:1.8}.sub{margin:14px 0 0;line-height:1.75;font-size:13px;color:var(--mut)}
 #tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,680px);display:grid;grid-template-columns:repeat(3,1fr);background:white;box-shadow:0 -5px 24px #1714330d;border-top:1px solid #1714330d;padding:0 0 env(safe-area-inset-bottom);border-radius:22px 22px 0 0;z-index:5}#tabs button{height:75px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px;color:var(--mut)}svg.icon{width:25px;height:25px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}#tabs button[aria-current]{font-weight:700;color:var(--a)}#tabs button:nth-child(2) svg{margin-top:-17px;background:var(--a);border-radius:17px;width:58px;height:46px;padding:10px;color:white;box-shadow:0 5px 12px #25215525}#tabs button:nth-child(2){color:var(--a);font-weight:600}.shoot{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shoot button{display:grid;justify-items:center;align-content:center;gap:10px;border-radius:15px;height:122px;background:var(--tint);color:var(--a);font-weight:bold}.shoot button:first-child{background:var(--a);color:white}.shoot svg.icon{width:32px;height:32px}.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.thumbs img{width:100%;height:110px;object-fit:contain;background:var(--bg);border-radius:10px}.thumbs button{padding:5px;font-size:13px;color:var(--a)}.thumbs .flex{font-size:12px}.go:disabled{opacity:.48;cursor:default}.file{border:1px dashed var(--border);border-radius:14px;text-align:center;padding:29px 6px;color:var(--mut);font-size:14px;line-height:2}.file b{display:block;color:var(--ink);font-size:16px}.mode{margin:15px 0 0}.opt b{margin-left:auto}.msg{margin-top:12px;color:#ab452d;line-height:1.7}.ok{color:var(--a)}.report{overflow-wrap:anywhere}.report summary{cursor:pointer;color:var(--a);margin:15px 0}.report p{line-height:1.8;margin:8px 0}.profile{background:var(--tint)}input[type=password]{display:block;width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;margin-top:12px}footer{padding-bottom:0}
 @media(max-width:520px){section{padding:16px 17px}header{padding-bottom:9px}.navrow{margin-bottom:10px}.feature{padding-bottom:12px}.dist{gap:6px}.bucket{font-size:11px}.focus{gap:7px}.focus span{width:34%}.focus small{font-size:11px;min-width:62px}}
+.auth{max-width:450px;margin:24px auto}.auth label{display:block;margin:16px 0;font-size:14px;font-weight:600}.auth input{display:block;width:100%;margin-top:7px;padding:13px;border:1px solid #d8d9e4;border-radius:10px;font-size:16px;font-weight:400;background:#fafaff;color:#1e2040}.authlinks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.authlinks button{background:none;border:0;color:var(--a);padding:10px 0;font-size:14px}
 </style>
 <header><div class=brand><svg viewBox="0 0 36 36"><path fill="var(--a)" d="M2 10L17 2l16 8-9 5-7-4-7 4v7l7 4 15-8v9l-15 8-15-8Z"/><circle cx="17" cy="18" r="4.6" fill="var(--accent)"/></svg>源数<small>学生端</small></div></header>
 <main><div id=body></div><footer id=footer></footer></main><nav id=tabs aria-label="学生导航"></nav><input hidden type=file id=camera capture=environment accept="image/jpeg,image/png" onchange="addFiles(this)"><input hidden type=file id=album multiple accept="image/jpeg,image/png" onchange="addFiles(this)"><script>
@@ -141,14 +142,69 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const pct=x=>Number(x.toFixed(1))+'%'
 const current=()=>Math.max(0,routes.indexOf(location.hash.slice(1)))
 const note=()=>preview?(location.protocol==='file:'?'示例数据 · 未连接学生账号':'访问码由老师签发，请勿转发'):demo?'演示服务 · 外部批改已关闭':'仅统计教师已确认的独立练习'
+let emailSession=null,validUntil=0
+function authForm(mode='login'){
+ if(busy)return
+ emailSession=null;access=''
+ const register=mode==='register',pin=mode==='pin'
+ $('body').innerHTML='<div id=view></div>'
+ $('footer').innerText=register?'邀请码由老师提供，每个码限注册一个账号。':'已有账号直接登录，无需邀请码。'
+ $('view').innerHTML=`<section class=auth><h2>${register?'邀请注册':pin?'访问码登录':'邮箱登录'}</h2>
+ <p class=sub>${register?'创建学生账号，保存练习和学习记录。':pin?'使用老师为你的档案签发的学生访问码。':'使用原来的邮箱和密码，登录后自动进入你的工作台。'}</p>
+ <form id=credentials>
+ ${pin?'<label>学生访问码<input id=code type=password autocomplete=off required></label>':`
+ ${register?'<label>姓名或代号<input name=name maxlength=50 autocomplete=nickname required></label>':''}
+ <label>邮箱<input type=email name=email autocomplete=username required placeholder="name@example.com"></label>
+ <label>密码<input type=password name=password autocomplete=${register?'new-password':'current-password'} required ${register?'minlength=8 placeholder="至少 8 位"':''}></label>
+ ${register?'<label>邀请码<input name=code autocomplete=off required placeholder="输入老师提供的一次性邀请码"></label>':''}`}
+ <button class=go>${register?'注册并登录':'登录'}</button>
+ </form><div id=error class=msg role=status></div>
+ <div class=authlinks>${register||pin?'<button onclick="authForm()">返回邮箱登录</button>':'<button onclick="authForm(\'register\')">使用邀请码注册</button><button onclick="authForm(\'pin\')">学生访问码登录</button>'}</div></section>`
+ $('credentials').onsubmit=async e=>{
+  e.preventDefault()
+  if(busy)return
+  if(pin)return connect()
+  const form=e.target,button=form.querySelector('button')
+  button.disabled=true;busy=true;$('error').textContent='请稍候…'
+  try{
+   const s=await authenticate(register?'register':'session',Object.fromEntries(new FormData(form)))
+   if(s.confirm){busy=false;authForm();$('error').innerText='请先查看邮件完成验证，再登录。';return}
+   if(s.role==='teacher'){sessionStorage.setItem('ys-handoff',JSON.stringify(s));location.replace('/teacher');return}
+   setSession(s);busy=false;await connect()
+  }catch(err){$('error').textContent=err.message}
+  finally{busy=false;button.disabled=false}
+ }
+}
+async function authenticate(path,data){
+ const r=await fetch('/auth/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const result=await r.json()
+ if(!r.ok)throw Error(typeof result.detail==='string'?result.detail:'请检查邮箱、密码和必填信息')
+ return result
+}
+function setSession(s){emailSession=s;access=s.access_token;validUntil=Date.now()+1000*(s.expires_in-60)}
+async function currentToken(){
+ if(emailSession&&Date.now()>validUntil)setSession(await authenticate('session',{refresh_token:emailSession.refresh_token}))
+ return access
+}
+async function legacy(offset=0){
+ const box=$('history')
+ box.textContent='正在读取…'
+ try{
+  const r=await fetch('/legacy?limit=10&offset='+offset,{headers:{Authorization:'Bearer '+await currentToken()},cache:'no-store'})
+  if(!r.ok)throw Error('旧版报告读取失败，请重新登录后重试')
+  const reports=await r.json()
+  box.innerHTML=(reports.map(row=>'<details><summary>'+esc((row.timestamp||'').slice(0,10))+' · '+esc(row.title||'作业报告')+'</summary>'+mathMD(row.result_text||'')+'</details>').join('')||'<p>本页没有旧版报告。</p>')+
+   (offset?'<button class=more onclick="legacy('+(offset-10)+')">上一页</button>':'')+
+   (reports.length===10?'<button class=more onclick="legacy('+(offset+10)+')">下一页</button>':'')
+ }catch(err){box.textContent=err.message}
+}
+
 function route(){
  const login=preview&&location.protocol!=='file:'
  $('tabs').style.display=login?'none':''
  if(login){
   document.title='源数 · 学生登录'
-  $('body').innerHTML='<div class=navrow><h1>连接学习档案</h1></div><div id=view></div>'
-  $('footer').innerText='访问码由老师签发，请勿转发'
-  $('view').innerHTML='<section><h2>输入学生访问码</h2><p class=sub>连接后可以拍照提交练习，查看老师确认后的学情分析。</p><form onsubmit="event.preventDefault();connect()"><input id=code type=password aria-label="学生访问码" placeholder="粘贴老师发给你的访问码" autocomplete=off required><button class=go>连接学生档案</button></form><div id=error class=msg role=status></div></section>'
+  authForm(location.hash==='#register'?'register':location.hash==='#pin'?'pin':'login')
   return
  }
  const t=preview&&location.protocol!=='file:'?2:current()
@@ -213,6 +269,7 @@ async function addFiles(input){
  if(current()===1)upload()
 }
 async function api(path,token,body){
+ if(emailSession)token=await currentToken()
  const res=await fetch('/learner/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token},body,cache:'no-store'})
  let result=await res.json()
  if(!res.ok)throw Error(typeof result.detail==='string'?result.detail:'提交失败，请检查文件或重新连接。')
@@ -232,7 +289,7 @@ async function send(){
 function me(){
  $('view').innerHTML='<section class=profile><h2>'+esc(user||(location.protocol==='file:'?'林知远 · 示例学生':'请连接你的学生档案'))+'</h2><p class=sub>'+note()+'</p></section><section><h2>学生访问</h2>'+
  (location.protocol==='file:'?'<p class=sub>当前是离线预览。使用教师提供的 /student 网页和访问码连接班级。</p>':access?'<button class=go onclick="connect()" '+(busy?'disabled':'')+'>刷新分析</button><button class=more onclick="logout()" '+(busy?'disabled':'')+'>退出账号</button>':'<input id=code type=password autocomplete=off aria-label="学生访问码" placeholder="输入教师给你的学生访问码"><button class=go onclick="connect()" '+(busy?'disabled':'')+'>连接学生档案</button>')+
- '<div id=error class=msg role=status></div></section>'
+ '<div id=error class=msg role=status></div></section>'+(emailSession?'<section class=report><h2>旧版报告</h2><p class=sub>仅显示你原账号的历史作业。</p><div id=history><button class=more onclick="legacy()">查看旧版报告</button></div></section>':'')
 
 }
 async function connect(){
@@ -243,14 +300,19 @@ async function connect(){
  try{
  $('error').textContent='正在连接…'
  let info=await api('analytics',token)
- access=token;user=info.name;rows=info.rows;preview=false;demo=info.demo;point=-1
+ access=emailSession?.access_token||token;user=info.name;rows=info.rows;preview=false;demo=info.demo;point=-1
  location.hash='analysis';route()
  }catch(e){if($('error'))$('error').innerText=e.message}
  finally{busy=false}
 }
-function logout(){if(busy)return;access=user=message='';mode='unknown';clearPhotos();receipt=null;demo=false;preview=true;rows=[];point=-1;route()}
+function logout(){if(busy)return;
+if(emailSession)fetch('/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+access}}).catch(()=>{})
+emailSession=null;location.hash='';access=user=message='';mode='unknown';clearPhotos();receipt=null;demo=false;preview=true;rows=[];point=-1;route()}
 window.onhashchange=route
 window.onresize=()=>{if((!preview||location.protocol==="file:")&&current()===0&&$('view'))analysis()}
 route()
+if(location.protocol!=='file:'&&sessionStorage.getItem('ys-handoff')){
+ setSession(JSON.parse(sessionStorage.getItem('ys-handoff')));sessionStorage.removeItem('ys-handoff');connect()
+}
 
 </script></html>

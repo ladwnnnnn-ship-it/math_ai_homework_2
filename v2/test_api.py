@@ -97,6 +97,60 @@ class Tests(unittest.TestCase):
         self.c.post(self.root + "/access?revoke=true").raise_for_status()
         self.assertEqual(stats().status_code, 401)
 
+    def test_invite_and_student_boundaries(self):
+        teacher, student = str(uuid4()), str(uuid4())
+        self.c.headers["Authorization"] = "Bearer example.jwt.token"
+        with (
+            patch.dict(
+                os.environ,
+                MATH_DEMO="0",
+                TEACHER_IDS=teacher,
+                ADMIN_IDS=teacher,
+                SUPABASE_URL="https://example.invalid",
+                SUPABASE_ANON_KEY="local",
+            ),
+            patch("main.httpx.get") as get,
+            patch("main.httpx.post") as post,
+        ):
+            get.return_value.raise_for_status.return_value.json.return_value = {
+                "id": teacher
+            }
+            data = dict(
+                email="new@example.org",
+                password="123456789",
+                name="小林",
+                code="invalid",
+            )
+            self.assertEqual(self.c.post("/auth/register", json=data).status_code, 400)
+            post.assert_not_called()
+            issued = self.c.post("/invites").json()
+            self.assertNotIn(issued["code"], self.c.get("/invites").text)
+            data["code"] = issued["code"]
+            post.return_value.raise_for_status.return_value.json.return_value = dict(
+                user={"id": student},
+                access_token="a",
+                refresh_token="b",
+                expires_in=3600,
+            )
+            self.assertEqual(
+                self.c.post("/auth/register", json=data).json()["role"], "student"
+            )
+            self.assertEqual(
+                post.call_args.kwargs["json"]["data"]["yuanshu_invite"], issued["code"]
+            )
+            self.c.delete("/invites/" + issued["id"]).raise_for_status()
+            self.assertEqual(self.c.post("/auth/register", json=data).status_code, 400)
+            get.return_value.raise_for_status.return_value.json.return_value = {
+                "id": student,
+                "email": "alice@example.org",
+            }
+            for path in ("/students", "/meta", "/invites"):
+                self.assertEqual(self.c.get(path).status_code, 403)
+            self.assertEqual(self.c.post("/invites").status_code, 403)
+            self.assertEqual(self.c.get("/learner/analytics").json()["name"], "alice")
+            self.c.get("/legacy").raise_for_status()
+            self.assertEqual(get.call_args.kwargs["params"]["user_id"], "eq." + student)
+
     def test_teacher_login(self):
         uid = str(uuid4())
         with (
@@ -126,14 +180,16 @@ class Tests(unittest.TestCase):
             self.assertEqual(r.status_code, 200)
             tokens["user"]["id"] = str(uuid4())
             self.assertEqual(
-                self.c.post("/auth/session", json={"refresh_token": "b"}).status_code,
-                403,
+                self.c.post("/auth/session", json={"refresh_token": "b"}).json()[
+                    "role"
+                ],
+                "student",
             )
             self.assertEqual(self.c.get("/teacher").status_code, 200)
             self.assertEqual(self.c.get("/teacher.js").status_code, 200)
 
     def test_pooler_uri(self):
-        from storage import normalize_url, conninfo_to_dict
+        from storage import conninfo_to_dict, normalize_url
 
         for pw in ("a@b#/c?", "a%40b%23%2Fc%3F"):
             uri = f'DIRECT_URL="postgresql://postgres.ref:{pw}@example.invalid:5432/postgres?pgbouncer=true&sslmode=require"'

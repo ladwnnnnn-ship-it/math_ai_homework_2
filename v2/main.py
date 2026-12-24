@@ -1,24 +1,25 @@
-import json
 import hashlib
-import secrets
-from pathlib import Path
-from fastapi.responses import FileResponse
+import json
 import os
+import secrets
 import sqlite3
-from storage import db
-import psycopg
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
 
 import httpx
 import provider
+import psycopg
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from learning import ERRORS, TOPICS, Report, Schema, score, summarize
 from pydantic import Field
+from storage import db
 
 app = FastAPI(title="数学学情分析", version="2.0")
 app.add_middleware(
@@ -29,6 +30,15 @@ app.add_middleware(
 )
 security = HTTPBearer()
 TZ = timezone(timedelta(hours=8))
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_failure(request, exc):
+    if request.url.path in ("/auth/session", "/auth/register"):
+        return JSONResponse(
+            {"detail": "请检查邮箱、密码和必填信息，注册密码至少 8 位"}, status_code=422
+        )
+    return await request_validation_exception_handler(request, exc)
 
 
 def today():
@@ -46,10 +56,10 @@ def headers(token):
     }
 
 
-def identity(auth: HTTPAuthorizationCredentials = Depends(security)):
+def account(auth: HTTPAuthorizationCredentials = Depends(security)):
     if demo():
         if auth.credentials == "demo":
-            return "local-demo"
+            return {"id": "local-demo"}
         raise HTTPException(401, "演示令牌错误")
     try:
         r = httpx.get(
@@ -59,12 +69,17 @@ def identity(auth: HTTPAuthorizationCredentials = Depends(security)):
         )
         if r.status_code in (401, 403):
             raise HTTPException(401, "登录已过期")
-        uid = str(UUID(r.raise_for_status().json()["id"]))
-        if uid not in teacher_ids():
-            raise HTTPException(403, "当前账号没有教师权限")
-        return uid
+        user = r.raise_for_status().json()
+        user["id"] = str(UUID(user["id"]))
+        return user
     except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError):
         raise HTTPException(503, "认证服务不可用") from None
+
+
+def identity(user=Depends(account)):
+    if not demo() and user["id"] not in teacher_ids():
+        raise HTTPException(403, "当前账号没有教师权限")
+    return user["id"]
 
 
 def charge(owner):
@@ -328,8 +343,9 @@ def legacy(
     offset: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=50),
     auth: HTTPAuthorizationCredentials = Depends(security),
-    owner=Depends(identity),
+    user=Depends(account),
 ):
+    owner = user["id"]
     if demo():
         raise HTTPException(403, "演示环境禁用外部服务")
     try:
@@ -373,6 +389,32 @@ def issue_access(sid: UUID, revoke: bool = False, owner=Depends(identity)):
 
 
 def learner(auth: HTTPAuthorizationCredentials = Depends(security)):
+    if auth.credentials.count(".") == 2 and not demo():
+        user = account(auth)
+        uid = user["id"]
+        owners = teacher_ids()
+        if uid in owners or len(owners) != 1:
+            raise HTTPException(403, "请使用学生账号登录")
+        owner = next(iter(owners))
+        name = (
+            str(
+                (user.get("user_metadata") or {}).get("name")
+                or user.get("email", "").split("@")[0]
+            ).strip()[:50]
+            or "学生"
+        )
+        with db() as c:
+            c.execute(
+                "INSERT INTO students(owner,id,name) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING",
+                (owner, uid, name),
+            )
+            row = c.execute(
+                "SELECT owner,id,name FROM students WHERE owner=? AND id=?",
+                (owner, uid),
+            ).fetchone()
+            if not row:
+                raise HTTPException(403, "档案归属不匹配")
+            return dict(row)
     digest = hashlib.sha256(auth.credentials.encode()).hexdigest()
     with db() as c:
         r = c.execute(
@@ -484,7 +526,101 @@ def config():
     return {"demo": demo()}
 
 
+def session_result(tokens):
+    uid = str(UUID(tokens["user"]["id"]))
+    role = "teacher" if uid in teacher_ids() else "student"
+    return dict(
+        role=role,
+        **{k: tokens[k] for k in ("access_token", "refresh_token", "expires_in")},
+    )
+
+
+def admin_issuer(owner=Depends(identity)):
+    if demo() or owner not in os.getenv("ADMIN_IDS", "").split(","):
+        raise HTTPException(403, "仅管理员可管理邀请码")
+    return owner
+
+
+@app.post("/invites")
+def invite(owner=Depends(admin_issuer)):
+    code = secrets.token_hex(10).upper()
+    digest = hashlib.sha256(code.encode()).hexdigest()
+    expires = (datetime.now(TZ) + timedelta(days=7)).isoformat()
+    with db() as c:
+        c.execute(
+            "DELETE FROM invites WHERE expires<=?", (datetime.now(TZ).isoformat(),)
+        )
+        c.execute(
+            "INSERT INTO invites(digest,issuer,expires) VALUES(?,?,?)",
+            (digest, owner, expires),
+        )
+    return dict(code=code, expires=expires, id=digest)
+
+
+@app.get("/invites")
+def invites(owner=Depends(admin_issuer)):
+    with db() as c:
+        return [
+            dict(r)
+            for r in c.execute(
+                "SELECT digest AS id,expires FROM invites WHERE issuer=? AND expires>? ORDER BY expires DESC",
+                (owner, datetime.now(TZ).isoformat()),
+            )
+        ]
+
+
+@app.delete("/invites/{digest}")
+def revoke(digest: str, owner=Depends(admin_issuer)):
+    with db() as c:
+        c.execute("DELETE FROM invites WHERE digest=? AND issuer=?", (digest, owner))
+    return {"ok": True}
+
+
+class Signup(Schema):
+    model_config = dict(str_strip_whitespace=False)
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+[.][^@\s]+$")
+    password: str = Field(min_length=8, max_length=128)
+    code: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=50)
+
+
+@app.post("/auth/register")
+def register(data: Signup):
+    if demo():
+        raise HTTPException(403, "演示模式不支持注册")
+    code = data.code.strip().upper()
+    digest = hashlib.sha256(code.encode()).hexdigest()
+    with db() as c:
+        if not c.execute(
+            "SELECT 1 FROM invites WHERE digest=? AND expires>?",
+            (digest, datetime.now(TZ).isoformat()),
+        ).fetchone():
+            raise HTTPException(400, "邀请码错误、已使用或已过期")
+    try:
+        r = httpx.post(
+            os.environ["SUPABASE_URL"].rstrip("/") + "/auth/v1/signup",
+            headers={"apikey": os.environ["SUPABASE_ANON_KEY"]},
+            json=dict(
+                email=data.email,
+                password=data.password,
+                data=dict(yuanshu_invite=code, name=data.name),
+            ),
+            timeout=20,
+        )
+        if r.status_code == 429:
+            raise HTTPException(429, "注册过于频繁，请稍后重试")
+        if r.status_code in (400, 422):
+            raise HTTPException(400, "邮箱可能已注册或密码不符合要求，请检查后再试")
+        result = r.raise_for_status().json()
+        if "access_token" not in result:
+            return {"confirm": True}
+        return session_result(result)
+    except (KeyError, ValueError, httpx.HTTPError, TypeError):
+        raise HTTPException(503, "注册未确认，请尝试登录或检查邀请码") from None
+
+
 class Login(Schema):
+    model_config = dict(str_strip_whitespace=False)
     email: str = ""
     password: str = ""
     refresh_token: str = ""
@@ -499,7 +635,7 @@ def login(data: Login):
     body = (
         {"refresh_token": data.refresh_token}
         if refresh
-        else {"email": data.email, "password": data.password}
+        else {"email": data.email.strip(), "password": data.password}
     )
     try:
         res = httpx.post(
@@ -511,12 +647,12 @@ def login(data: Login):
         )
         if res.status_code == 429:
             raise HTTPException(429, "登录过于频繁，请稍后再试")
+        if res.status_code in (400, 401, 403) and "email_not_confirmed" in res.text:
+            raise HTTPException(401, "请先完成原账号的邮箱验证")
         if res.status_code in (400, 401, 403):
             raise HTTPException(401, "邮箱或密码错误，或登录已过期")
         tokens = res.raise_for_status().json()
-        if tokens["user"]["id"] not in teacher_ids():
-            raise HTTPException(403, "当前账号没有教师权限")
-        return {k: tokens[k] for k in ("access_token", "refresh_token", "expires_in")}
+        return session_result(tokens)
     except (KeyError, ValueError, httpx.HTTPError, TypeError):
         raise HTTPException(503, "请检查 Supabase 配置和服务状态") from None
 

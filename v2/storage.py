@@ -1,16 +1,16 @@
 """Private Supabase PostgreSQL schema. SQLite is only for offline demos and tests."""
 
+import logging
 import os
+import re
 import sqlite3
+from contextlib import closing, contextmanager
 from pathlib import Path
-from contextlib import contextmanager, closing
+from urllib.parse import quote, unquote
 
 import psycopg
-from psycopg.rows import dict_row
 from psycopg.conninfo import conninfo_to_dict
-from urllib.parse import quote, unquote
-import logging
-import re
+from psycopg.rows import dict_row
 
 
 def normalize_url(value):
@@ -152,6 +152,7 @@ def db():
               day TEXT,mode TEXT,confirmed INTEGER,version INTEGER,body TEXT,created TEXT);
             CREATE INDEX IF NOT EXISTS timeline ON records(owner,student,day,created);
             CREATE TABLE IF NOT EXISTS usage(owner TEXT,day TEXT,n INTEGER,PRIMARY KEY(owner,day));
+            CREATE TABLE IF NOT EXISTS invites(digest TEXT PRIMARY KEY,issuer TEXT,expires TEXT);
             CREATE TABLE IF NOT EXISTS learner_tokens(student TEXT PRIMARY KEY,digest TEXT UNIQUE,expires TEXT);
             """)
             yield Queries(con, False)
