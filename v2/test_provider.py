@@ -122,3 +122,26 @@ class ProviderTests(unittest.TestCase):
         with self.assertRaises(provider.Truncated):
             provider._call("grade", [], "full")
         self.assertEqual(post.call_args.kwargs["json"]["max_tokens"], 16000)
+
+    def test_unanswered_exam_with_printed_points(self):
+        q = dict(
+            number=1,
+            problem="计算行列式",
+            solution="答案为 3",
+            status="blank",
+            topic="行列式",
+            related=["三阶行列式"],
+            error_type="待确认",
+            rubric=[dict(criterion="填空", earned=0, possible=3)],
+        )
+        r = provider.parse_report(dict(title="试卷", questions=[q]))
+        self.assertEqual(r.questions[0].solution, "答案为 3")
+        self.assertEqual(r.questions[0].work, "")
+        self.assertEqual(r.questions[0].rubric, [])
+        self.assertEqual(r.questions[0].topic, "行列式")
+        self.assertEqual(r.questions[0].error_type, "")
+        self.assertEqual(r.questions[0].related, [])
+        with self.assertRaises(provider.ValidationError):
+            provider.parse_report(
+                dict(title="试卷", questions=[dict(q, status="wrong")])
+            )
