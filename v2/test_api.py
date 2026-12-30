@@ -8,8 +8,9 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-from main import app, today
 from PIL import Image
+
+from main import app, today
 from sample import example
 
 
@@ -49,6 +50,48 @@ class Tests(unittest.TestCase):
         r = self.c.get(self.root + "/analysis", params=params)
         self.assertEqual(r.status_code, 200, r.text)
         return r.json()
+
+    def test_pdf_both_routes(self):
+        from learning import Report
+        from test_materials import fixture
+
+        token = self.client_token_for_pdf()
+        auth = {"Authorization": "Bearer " + token}
+        for path, headers in [("/grade", {}), ("/learner/submit", auth)]:
+            with (
+                patch("main.charge") as charge,
+                patch(
+                    "main.provider.ask", return_value=Report.model_validate(example())
+                ) as ask,
+            ):
+                bad = self.c.post(
+                    path,
+                    headers=headers,
+                    files={"files": ("bad.pdf", b"%PDF-1.5 bad", "application/pdf")},
+                )
+                self.assertEqual(bad.status_code, 422)
+                charge.assert_not_called()
+                files = [
+                    ("files", ("a.pdf", fixture(count=2).file, "application/pdf")),
+                    ("files", ("b.pdf", fixture().file, "application/pdf")),
+                ]
+                r = self.c.post(
+                    path,
+                    headers=headers,
+                    files=files,
+                    data={"roles": ["paper", "answers"]},
+                )
+                self.assertEqual(r.status_code, 200, r.text)
+                charge.assert_called_once()
+                ask.assert_called_once()
+                parts = ask.call_args.args[1]
+                self.assertEqual(len(parts), 6)
+                self.assertIn("学生答题卡", parts[4]["text"])
+                if path == "/learner/submit":
+                    self.assertTrue(r.json()["saved"])
+
+    def client_token_for_pdf(self):
+        return self.c.post(self.root + "/access").json()["token"]
 
     def test_student(self):
         from learning import Report

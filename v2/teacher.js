@@ -181,21 +181,34 @@ function dashboard(s,i){
  panel('<h3>知识点表现</h3><p>'+s.records+' 份记录 · 排除 '+Object.values(s.excluded).reduce((a,b)=>a+b,0)+' 道未确认、未标记或无法判定的题</p>'+s.topics.map(t=>'<div class=record><b>'+esc(t.topic)+'</b><span>'+t.hits+' / '+t.total+' 题正确</span><span class="badge right">'+t.state+'</span></div>').join('')+'<button class=primary onclick="coach(this)" '+(!s.total?'disabled':'')+'>生成 AI 备课简报</button><div id=brief></div>')
 }
 function coach(b){run(async()=>{b.textContent='正在生成…';try{const r=await api(base()+'/coaching'+range(),'POST');$('brief').innerHTML=md(r.reply)}finally{b.textContent='生成 AI 备课简报'}})}
-function upload(){return heading('上传作业')+panel('<p>选择 1–9 张 JPG 或 PNG 照片，每张不超过 8 MB，合计不超过 24 MB。请遮盖个人信息。提交后图片会发往配置的模型服务。</p><input id=images type=file multiple accept="image/jpeg,image/png" onchange="addPhotos(this)"><div id=previews></div><label>作答方式<select id=method>'+opts(modes,'unknown')+'</select></label><button class=primary onclick="run(grade)">开始批改</button><p id=gradeStatus></p>')}
-function addPhotos(input){
- for(const file of input.files){
-  if(files.length===9||file.size>8388608||files.reduce((a,b)=>a+b.file.size,file.size)>25165824){showError(Error('超出图片数量或容量限制，请检查预览'));break}
-  files.push({file,url:URL.createObjectURL(file)})
+function upload(){return heading('上传作业')+panel('<p>同一份作业的试卷和答题卡可一起提交，按题号合并批改。支持 PDF、JPG、PNG。最多 9 个文件、20 页，单份 PDF ≤ 24 MB，图片 ≤ 8 MB，合计 ≤ 32 MB。请遮住个人信息。图片和 PDF 各页会发往配置的模型服务。</p><input id=images type=file multiple accept="image/jpeg,image/png,application/pdf,.pdf" onchange="addPhotos(this)"><div id=previews></div><label>作答方式<select id=method>'+opts(modes,'unknown')+'</select></label><button class=primary onclick="run(grade)">开始批改</button><p id=gradeStatus></p>')}
+function fileRole(f,i,locked=false){
+ return '<select aria-label="文件 '+(i+1)+' 用途" '+(locked?'disabled':'')+' onchange="files['+i+'].role=this.value">'+[['auto','自动识别'],['paper','试卷'],['answers','答题卡']].map(([v,label])=>'<option value="'+v+'" '+(f.role===v?'selected':'')+'>'+label+'</option>').join('')+'</select>'
+}
+function pdfFile(f){return f.type==='application/pdf'||/\.pdf$/i.test(f.name)}
+function fileIssue(batch){
+ const all=[...files.map(f=>f.file),...batch]
+ if(all.length>9||all.reduce((a,b)=>a+b.size,0)>32*1024**2)return '最多 9 个文件，合计不超过 32 MB。'
+ for(const f of batch){
+  if(!pdfFile(f)&&!['image/jpeg','image/png'].includes(f.type))return '仅支持 PDF、JPG 和 PNG。'
+  if(!f.size||f.size>(pdfFile(f)?24:8)*1024**2)return '文件为空或过大，每份 PDF 最多 24 MB，每张图片最多 8 MB。'
  }
- input.value='';previews()
+ return ''
+}
+function addPhotos(input){
+ const batch=Array.from(input.files);input.value='';clearError()
+ const issue=fileIssue(batch)
+ if(issue){showError(Error('本次选择未添加。'+issue));return}
+ for(const file of batch)files.push({file,pdf:pdfFile(file),role:'auto',url:pdfFile(file)?'':URL.createObjectURL(file)})
+ previews()
 }
 function previews(){
- $('previews').innerHTML=files.map((f,i)=>'<div><a target=_blank href="'+f.url+'"><img alt="作业照片" src="'+f.url+'"></a>'+(i?'<button onclick="files.splice('+ (i-1)+',0,files.splice('+i+',1)[0]);previews()">前移　</button>':'')+'<button onclick="URL.revokeObjectURL(files.splice('+i+',1)[0].url);previews()">移除</button></div>').join('')
+ $('previews').innerHTML=files.map((f,i)=>'<div style="width:160px;overflow-wrap:anywhere">'+(f.pdf?'<b style="display:block;padding:20px;background:#ebedff;color:#4949c9">PDF</b>':'<a target=_blank rel=noopener href="'+f.url+'"><img alt="作业照片" src="'+f.url+'"></a>')+'<p>'+esc(f.file.name)+'</p>'+fileRole(f,i)+'<br>'+(i?'<button onclick="files.splice('+ (i-1)+',0,files.splice('+i+',1)[0]);previews()">前移</button>':'')+'<button onclick="URL.revokeObjectURL(files.splice('+i+',1)[0].url);previews()">移除</button></div>').join('')
 }
 async function grade(){
- if(!files.length)throw Error('请先选择照片')
+ if(!files.length)throw Error('请先选择图片或 PDF')
  const body=new FormData(),student=sid,mode=$('method').value
- files.forEach(f=>body.append('files',f.file))
+ files.forEach(f=>{body.append('files',f.file);body.append('roles',f.role)})
  $('gradeStatus').textContent='正在逐题批改，请勿关闭页面。'
  try{
  const report=await api('/grade','POST',body)
@@ -204,7 +217,7 @@ async function grade(){
  $('page').innerHTML=editor()
  }finally{if($('gradeStatus'))$('gradeStatus').textContent=''}
 }
-function assistant(){return heading('管理员助教')+panel('<label>单次提问<textarea id=prompt></textarea></label><input type=file id=pics accept="image/jpeg,image/png" multiple><button class=primary onclick="run(ask)">发送</button><div id=answer></div>')}
+function assistant(){return heading('管理员助教')+panel('<label>单次提问<textarea id=prompt></textarea></label><input type=file id=pics accept="image/jpeg,image/png,application/pdf,.pdf" multiple><button class=primary onclick="run(ask)">发送</button><div id=answer></div>')}
 async function ask(){
  let form=new FormData();form.append('message',$('prompt').value)
  for(const f of $('pics').files)form.append('files',f)

@@ -19,6 +19,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import Field
 
 import coach
+import materials
 import provider
 from learning import ERRORS, TOPICS, Report, Schema, score, summarize
 from storage import db
@@ -151,8 +152,12 @@ def students(owner=Depends(identity)):
 
 
 @app.post("/grade", response_model=Report)
-def grade(files: list[UploadFile] = File(...), owner=Depends(identity)):
-    parts = provider.images(files)
+def grade(
+    files: list[UploadFile] = File(...),
+    owner=Depends(identity),
+    roles: list[str] | None = Form(None),
+):
+    parts = materials.images(files, roles)
     charge(owner)
     return provider.ask("请逐题批改这份作业", parts)
 
@@ -165,7 +170,7 @@ def chat(
 ):
     if not meta(owner)["admin"]:
         raise HTTPException(403, "仅管理员可用")
-    parts = provider.images(files or [])
+    parts = materials.images(files or [])
     charge(owner)
     return dict(reply=provider.ask(message, parts, False))
 
@@ -468,8 +473,9 @@ def submit(
     files: list[UploadFile] = File(...),
     mode: Literal["independent", "assisted", "unknown"] = Form("unknown"),
     user=Depends(learner),
+    roles: list[str] | None = Form(None),
 ):
-    report = grade(files, user["owner"])
+    report = grade(files, user["owner"], roles)
     try:
         saved = save(
             UUID(user["id"]),
