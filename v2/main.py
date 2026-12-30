@@ -9,7 +9,6 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 import httpx
-import provider
 import psycopg
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -17,8 +16,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from learning import ERRORS, TOPICS, Report, Schema, score, summarize
 from pydantic import Field
+
+import coach
+import provider
+from learning import ERRORS, TOPICS, Report, Schema, score, summarize
 from storage import db
 
 app = FastAPI(title="数学学情分析", version="2.0")
@@ -425,6 +427,12 @@ def learner(auth: HTTPAuthorizationCredentials = Depends(security)):
         if not r:
             raise HTTPException(401, "学生访问码无效或已过期")
         return dict(r)
+
+
+@app.post("/learner/coach")
+def student_coach(data: coach.Query, user=Depends(learner)):
+    charge("coach:" + user["id"])
+    return coach.answer(user, data)
 
 
 @app.get("/learner/analytics")

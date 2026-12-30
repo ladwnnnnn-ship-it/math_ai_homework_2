@@ -127,6 +127,35 @@ body{--a:#4949c9;--accent:#ffad59;--tint:#e8eaff;--bg:#f5f6fc;--ink:#202242;padd
 #tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,680px);display:grid;grid-template-columns:repeat(3,1fr);background:white;box-shadow:0 -5px 24px #1714330d;border-top:1px solid #1714330d;padding:0 0 env(safe-area-inset-bottom);border-radius:22px 22px 0 0;z-index:5}#tabs button{height:75px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px;color:var(--mut)}svg.icon{width:25px;height:25px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}#tabs button[aria-current]{font-weight:700;color:var(--a)}#tabs button:nth-child(2) svg{margin-top:-17px;background:var(--a);border-radius:17px;width:58px;height:46px;padding:10px;color:white;box-shadow:0 5px 12px #25215525}#tabs button:nth-child(2){color:var(--a);font-weight:600}.shoot{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shoot button{display:grid;justify-items:center;align-content:center;gap:10px;border-radius:15px;height:122px;background:var(--tint);color:var(--a);font-weight:bold}.shoot button:first-child{background:var(--a);color:white}.shoot svg.icon{width:32px;height:32px}.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.thumbs img{width:100%;height:110px;object-fit:contain;background:var(--bg);border-radius:10px}.thumbs button{padding:5px;font-size:13px;color:var(--a)}.thumbs .flex{font-size:12px}.go:disabled{opacity:.48;cursor:default}.file{border:1px dashed var(--border);border-radius:14px;text-align:center;padding:29px 6px;color:var(--mut);font-size:14px;line-height:2}.file b{display:block;color:var(--ink);font-size:16px}.mode{margin:15px 0 0}.opt b{margin-left:auto}.msg{margin-top:12px;color:#ab452d;line-height:1.7}.ok{color:var(--a)}.report{overflow-wrap:anywhere}.report summary{cursor:pointer;color:var(--a);margin:15px 0}.report p{line-height:1.8;margin:8px 0}.profile{background:var(--tint)}input[type=password]{display:block;width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;margin-top:12px}footer{padding-bottom:0}
 @media(max-width:520px){section{padding:16px 17px}header{padding-bottom:9px}.navrow{margin-bottom:10px}.feature{padding-bottom:12px}.dist{gap:6px}.bucket{font-size:11px}.focus{gap:7px}.focus span{width:34%}.focus small{font-size:11px;min-width:62px}}
 .auth{max-width:450px;margin:24px auto}.auth label{display:block;margin:16px 0;font-size:14px;font-weight:600}.auth input{display:block;width:100%;margin-top:7px;padding:13px;border:1px solid #d8d9e4;border-radius:10px;font-size:16px;font-weight:400;background:#fafaff;color:#1e2040}.authlinks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.authlinks button{background:none;border:0;color:var(--a);padding:10px 0;font-size:14px}
+#tabs{grid-template-columns:repeat(4,1fr)}
+#tabs button:nth-child(2) svg{margin:0;width:25px;height:25px;color:inherit;background:none;box-shadow:none;padding:0;border-radius:0}
+#tabs button:nth-child(2):not([aria-current]){color:var(--mut);font-weight:400}
+.settings,.byline,.entry,.hello button,.portion summary,.portion summary span,#board h2{display:flex;align-items:center;gap:8px}
+.settings{flex-wrap:wrap;margin:0 0 20px}.settings select{padding:7px;font-size:12px}.switch{font-size:13px;color:var(--a);padding:6px 0;font-weight:bold;white-space:nowrap}.settings .switch{margin-left:auto}
+.hello{background:linear-gradient(150deg,#ebedff,white 45%);padding:24px}
+.orbit{background:var(--a);color:white;border-radius:14px;width:44px;height:44px;display:grid;place-items:center;margin-bottom:18px}
+.hello h2{font-size:21px}.hello p,#board p{color:var(--mut);font-size:14px;line-height:1.75}
+.hello button{width:100%;padding:14px 0;border-top:1px solid #e8eaf6;text-align:left;color:#373898;font-size:14px;justify-content:space-between}
+.hello button span{color:var(--a)}
+.thread{padding-bottom:145px}.bubble{background:var(--a);color:white;border-radius:19px 19px 5px 19px;padding:12px 16px;width:fit-content;max-width:88%;margin:22px 0 14px auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.coachanswer{background:white;border-radius:5px 20px 20px;padding:18px;scroll-margin-top:16px;overflow-wrap:anywhere}
+.byline,#board h2{font-weight:bold;color:var(--a)}.byline small{font-weight:400;margin-left:auto}.advice{line-height:1.85;font-size:15px;overflow-x:auto}.advice p{margin:10px 0}
+.compose{position:fixed;bottom:calc(75px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(100%,680px);padding:10px 14px 7px;background:var(--bg);z-index:4}
+.entry{background:white;padding:9px 10px;border-radius:18px;box-shadow:0 3px 16px #26266510;border:1px solid #dfe0f1}
+.entry:focus-within{border-color:var(--a)}.entry textarea{min-width:0;flex:1;resize:none;font:inherit;font-size:16px;line-height:1.5;border:0;outline:none;background:transparent;color:var(--ink)}
+.entry button{background:var(--a);width:42px;height:42px;border-radius:14px;color:white;font-size:24px}.entry button:disabled{opacity:.45}.compose small{display:block;text-align:center;margin-top:6px;font-size:11px}
+.viz{border-top:1px solid #e3e5f2;margin-top:18px;padding-top:14px}.viz .flex{gap:10px}.plot{margin:14px 0}
+.ring{width:148px;height:148px;border-radius:50%;display:grid;place-items:center;margin:18px auto}
+.ring div{display:grid;place-content:center;text-align:center;background:white;width:103px;height:103px;border-radius:50%}.ring b{font-size:23px}
+.bar .ring,.measure{display:none}
+.portion{border:none;margin:0;padding:0}.portion summary{list-style:none;cursor:pointer;justify-content:space-between;position:relative;padding:8px 0;line-height:1.5;font-size:13px;font-weight:500}
+.portion summary b{white-space:nowrap;font-variant-numeric:tabular-nums}.portion i{display:inline-block;background:var(--swatch);width:10px;height:10px;flex:none;border-radius:3px}
+.bar .portion summary{padding-bottom:17px}.bar .portion summary:after{content:"";position:absolute;bottom:5px;width:100%;height:7px;border-radius:7px;background:linear-gradient(to right,var(--swatch) var(--share),#f0f1fa var(--share))}
+.sources{padding:1px 12px;background:#f6f7fd;border-radius:12px;font-size:13px;line-height:1.7}
+#board .coachanswer{padding:12px 0}#board .byline{font-size:13px}.thread [role=alert]{color:#a53724}
+@media(min-width:550px){.pie .plot{display:flex;gap:24px;align-items:center}.ring{flex-shrink:0}.legend{flex:1;min-width:0}}
+@media(max-width:380px){.settings{gap:4px}.settings select{padding:5px}.coachanswer,.hello{padding:14px}.portion summary{font-size:12px}}
+
 </style>
 <header><div class=brand><svg viewBox="0 0 36 36"><path fill="var(--a)" d="M2 10L17 2l16 8-9 5-7-4-7 4v7l7 4 15-8v9l-15 8-15-8Z"/><circle cx="17" cy="18" r="4.6" fill="var(--accent)"/></svg>源数<small>学生端</small></div></header>
 <main><div id=body></div><footer id=footer></footer></main><nav id=tabs aria-label="学生导航"></nav><input hidden type=file id=camera capture=environment accept="image/jpeg,image/png" onchange="addFiles(this)"><input hidden type=file id=album multiple accept="image/jpeg,image/png" onchange="addFiles(this)"><script>
@@ -135,8 +164,10 @@ const $=id=>document.getElementById(id)
 let range=5,point=-1,files=[],mode='unknown',busy=false,message='',receipt=null,access='',user='',rows=[],preview=true,demo=false
 const samples=[[4,3,2,1,54],[4,2,2,1,58],[2,3,1,0,71],[3,1,1,0,76],[2,1,1,0,83],[3,2,1,1,65],[2,1,1,0,82],[3,2,0,0,78],[2,0,1,0,87],[1,1,0,0,94]]
 const examples=samples.map((v,i)=>({day:'2026-12-'+String(6+i*2).padStart(2,'0'),points:v[4],topics:Object.fromEntries(['复合函数求导','不等式变形','函数定义域','数列求和'].map((t,j)=>[t,[v[j],5]]))}))
-const routes=['analysis','upload','me'],labels=['分析','拍照上传','我的']
+const routes=['analysis','upload','coach','me'],labels=['分析','拍照上传','问 AI','我的']
 const shapes=['M4 20V10M12 20V4M20 20V8','M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0Z','M4 3h16v18H4ZM4 16l5-5 5 5 2-2 4 4M16 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0']
+shapes.push(shapes[2])
+shapes[2]='M20 11a8 8 0 0 1-8 8H5l-3 2 1-6a9 9 0 1 1 17-4ZM12 6v9M8 10.5h8'
 const icon=i=>'<svg class=icon viewBox="0 0 24 24"><path d="'+shapes[i]+'"/></svg>'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const pct=x=>Number(x.toFixed(1))+'%'
@@ -199,6 +230,105 @@ async function legacy(offset=0){
  }catch(err){box.textContent=err.message}
 }
 
+
+const paints=['#504bc8','#f2a345','#239482','#da667b','#498bd4','#9769c6','#8893a7']
+let turns=[],thinking=false,draft='',allWork=false,coachEpoch=0,coachError='',lastAction='ask'
+const quick=['分析我本来能拿到的分数，用饼图展示','粗心可能占多少失分？按题说明依据','用条形图比较各知识点的失分','出一道针对我薄弱点的练习']
+const spark='<svg class="icon" viewBox="0 0 24 24"><path d="M10 3Q11 12 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 1v6M16 4h6"/></svg>'
+function resetCoach(){
+ coachEpoch++;turns=[];draft='';thinking=false;coachError='';allWork=false
+}
+function chartHTML(c){
+ let angle=0
+ const stops=c.groups.map((g,i)=>{
+  const start=angle;angle+=360*g.value/c.total
+  return paints[i%paints.length]+' '+start+'deg '+angle+'deg'
+ })
+ const labels=c.groups.map((g,i)=>`
+ <details class="portion" style="--share:${100*g.value/c.total}%;--swatch:${paints[i%paints.length]}">
+ <summary><span><i></i>${esc(g.label)}</span><b>${g.value} ${c.unit} · ${g.percent}%</b></summary>
+
+ <div class="sources">${g.refs.map(r=>`<p><strong>${esc(r.day)} · ${esc(r.number)} · ${esc(r.topic)} · ${r.value}${c.unit}${r.confirmed?'':' · 待复核'}</strong><br>${esc(r.detail)}</p>`).join('')}</div>
+ </details>`).join('')
+ return `<div class="viz ${c.kind}" data-viz>
+ <div class="flex"><b>${esc(c.title)}</b><button class="switch" onclick="switchViz(this)">${c.kind==='pie'?'切换条形图':'切换饼图'}</button></div>
+ <small>${c.estimate?'AI 推测 · ':''}${c.attempts} 次练习 · ${c.metric}共 ${c.total} ${c.unit}</small>
+ <div class="plot"><div class="ring" aria-hidden=true style="background:conic-gradient(${stops.join(',')})"><div><b>${c.total}</b><small>${c.metric} / ${c.unit}</small></div></div>
+ <div class="legend">${labels}</div></div>
+ <small>${c.limited?'评分不足，按错题数统计。':''}${esc(c.reason)} 点击分类查看题目。</small></div>`
+}
+function switchViz(btn){
+ const el=btn.closest('[data-viz]'),pie=el.classList.toggle('pie')
+ el.classList.toggle('bar',!pie)
+ btn.textContent=pie?'切换条形图':'切换饼图'
+}
+function showAnswer(t){
+ const d=t.data
+ return `<div class="coachanswer"><div class="byline">${spark} 源数助教 <small>${d.questions} 道已作答题${d.pending?' · 含待复核':''}${d.truncated?' · 仅取前 60 题':''}</small></div>
+ <div class="advice">${mathMD(d.reply)}</div>${d.charts.map(chartHTML).join('')}</div>`
+}
+function board(){
+ const box=$('board')
+ if(!box)return
+ const last=turns.slice().reverse().find(t=>t.data.charts.length&&t.range===range&&t.allWork===allWork)
+ box.innerHTML=`<div class="flex"><h2>${spark} AI 失分分析</h2><button class=switch onclick="location.hash='coach'">问 AI ↗</button></div>
+ <p class=sub>${allWork?'含待复核及其他作答方式':'已确认的独立练习和复测'} · 最近 ${range} 次</p>
+ ${last?showAnswer(last):'<p>看看哪些分数有机会拿回来，按错因、知识点或你指定的方式作图。</p>'}
+ <button class=go onclick="autoCharts()" ${thinking?'disabled':''}>${thinking?'正在分析…':last?'换个角度再分析':'生成分析图表'}</button>
+ ${coachError?'<p role=alert>'+esc(coachError)+'</p>':''}`
+}
+function autoCharts(){
+ askCoach('请结合我的作业，挑选有价值的失分角度生成两到三张不同的图，解释原因和下一步建议。已有图时换个角度。','analyze')
+}
+function coachPage(){
+ $('footer').textContent=''
+ $('view').innerHTML=`<div class="settings">
+ <select aria-label="助教练习范围" onchange="range=+this.value;point=-1;coachPage()">${[1,3,5,10].map(n=>'<option value='+n+(range===n?' selected':'')+'>最近 '+n+' 次</option>').join('')}</select>
+ <select aria-label="记录类型" onchange="allWork=this.value==='all';coachPage()"><option value="confirmed">已确认独立作答</option><option value="all" ${allWork?'selected':''}>全部含待复核</option></select>
+ <button class="switch" onclick="resetCoach();coachPage()">新对话</button></div>
+ <div class="thread" role="log" aria-live="polite">
+ ${turns.length||thinking?'':`<section class="hello"><div class="orbit">${spark}</div>
+ <h2>今天想弄懂什么？</h2><p>可以问一道题，也可以让我根据你的练习画图。没有评分时，我会按错题数统计。</p>
+ ${quick.map((s,i)=>`<button onclick="askCoach(quick[${i}],${i===3?"'ask'":"'analyze'"})">${s}<span>↗</span></button>`).join('')}</section>`}
+ ${turns.map(t=>`<div class="bubble">${esc(t.question)}</div>${showAnswer(t)}`).join('')}
+ ${thinking?'<div class=bubble>'+esc(thinking)+'</div><div class="byline waiting">'+spark+' 正在整理回答…</div>':''}
+ ${coachError?'<p role=alert>'+esc(coachError)+'</p><button class=switch onclick="askCoach(draft,lastAction)">重试</button>':''}</div>
+ <form class="compose" id="compose">
+ <div class="entry"><textarea rows=2 maxlength=1500 id="askbox" aria-label="向 AI 提问" placeholder="问一道题，或说「把上图改成饼图」" ${thinking?'disabled':''}>${esc(draft)}</textarea>
+ <button aria-label="发送" ${thinking?'disabled':''}>↑</button></div>
+ <small>带入最近 6 轮 · 刷新清空 · 相关作业和问题会发送给 AI</small></form>`
+ $('askbox').oninput=e=>draft=e.target.value
+ $('askbox').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('compose').requestSubmit()}}
+ $('compose').onsubmit=e=>{e.preventDefault();askCoach($('askbox').value)}
+}
+function paintCoach(){
+ if(preview&&location.protocol!=='file:')return
+ if(current()===0)board()
+ if(current()===2){
+  coachPage()
+  const el=document.querySelector('.thread > :last-child')
+  if(el)el.scrollIntoView({block:'start'})
+ }
+}
+async function askCoach(msg,action='ask'){
+ msg=msg.trim()
+ if(!msg||thinking)return
+ if(preview||demo){coachError='请在正式学生端登录后使用 AI。';paintCoach();return}
+ const epoch=coachEpoch,n=range,include=allWork
+ thinking=msg;draft='';coachError='';lastAction=action;paintCoach()
+ try{
+  const history=turns.slice(-6).map(t=>({question:t.question,answer:(JSON.stringify(t.data.charts.map(c=>[c.title,c.kind,c.metric,c.groups.map(g=>g.label)] )).slice(0,500)+' '+t.data.reply).slice(0,2000)}))
+  const token=await currentToken()
+  if(epoch!==coachEpoch)return
+  const r=await fetch('/learner/coach',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message:msg,history,count:n,pending:include,action})})
+  const data=await r.json()
+  if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'助教暂时无法回复，请重试')
+  if(epoch===coachEpoch){turns.push({question:msg,data,range:n,allWork:include});if(turns.length>24)turns.shift()}
+ }catch(e){if(epoch===coachEpoch){draft=msg;coachError=e.message}}
+ finally{if(epoch===coachEpoch){thinking=false;paintCoach()}}
+}
+
+
 function route(){
  const login=preview&&location.protocol!=='file:'
  $('tabs').style.display=login?'none':''
@@ -210,12 +340,17 @@ function route(){
  const t=preview&&location.protocol!=='file:'?2:current()
  $('tabs').innerHTML=labels.map((name,i)=>'<button '+(t===i?'aria-current="page"':'')+' onclick="location.hash=routes['+i+']">'+icon(i)+name+'</button>').join('')
  document.title='源数 · '+labels[t]
- $('body').innerHTML='<div class=navrow><h1>'+['学习分析','拍照上传','我的'][t]+'</h1>'+(t===0?'<select aria-label="练习范围" onchange="range=+this.value;point=-1;route()">'+[3,5,10].map(n=>'<option value='+n+(range===n?' selected':'')+'>最近 '+n+' 次</option>').join('')+'</select>':'<small>'+esc(user||'预览模式')+'</small>')+'</div><div id=view></div>'
+ $('body').innerHTML='<div class=navrow><h1>'+['学习分析','拍照上传','问 AI','我的'][t]+'</h1>'+(t===0?'<select aria-label="练习范围" onchange="range=+this.value;point=-1;route()">'+[1,3,5,10].map(n=>'<option value='+n+(range===n?' selected':'')+'>最近 '+n+' 次</option>').join('')+'</select>':'<small>'+esc(user||'预览模式')+'</small>')+'</div><div id=view></div>'
  $('footer').innerText=note()
- ;[analysis,upload,me][t]()
+ ;[analysis,upload,coachPage,me][t]()
  window.scrollTo(0,0)
 }
 function analysis(){
+ drawAnalysis()
+ $('view').insertAdjacentHTML('afterbegin','<section id="board"></section>')
+ board()
+}
+function drawAnalysis(){
  const items=(preview?examples:rows).slice(-range)
  if(!items.length){$('view').innerHTML='<section><h2>还没有可分析的练习</h2><p class=empty>上传你的练习照片，教师确认后就能在这里看到变化。</p><button class=go onclick="location.hash=routes[1]">拍照上传</button></section>';return}
  const topics=new Map(),bins=[0,0,0,0,0],values=[]
@@ -243,7 +378,7 @@ function analysis(){
 }
 
 function upload(){
- $('view').innerHTML='<section><div class=shoot><button onclick="$(\'camera\').click()" '+(busy?'disabled':'')+'>'+icon(1)+'拍照</button><button onclick="$(\'album\').click()" '+(busy?'disabled':'')+'>'+icon(3)+'从相册选择</button></div><p class=sub>每张 ≤ 8 MB，合计 ≤ 24 MB。支持 JPG、PNG，最多 9 张。请拍全题目和步骤，遮住姓名等个人信息。</p></section>'+
+ $('view').innerHTML='<section><div class=shoot><button onclick="$(\'camera\').click()" '+(busy?'disabled':'')+'>'+icon(1)+'拍照</button><button onclick="$(\'album\').click()" '+(busy?'disabled':'')+'>'+icon(4)+'从相册选择</button></div><p class=sub>每张 ≤ 8 MB，合计 ≤ 24 MB。支持 JPG、PNG，最多 9 张。请拍全题目和步骤，遮住姓名等个人信息。</p></section>'+
  '<section><div class="flex"><h2>确认图片顺序</h2><small>'+files.length+' / 9 张</small></div><div class=thumbs>'+files.map((f,i)=>'<div><img alt="第 '+(i+1)+' 张" src="'+f.src+'"><div class=flex>'+(i+1)+(busy?'':(i?'<button onclick="move('+i+')">前移</button>':'')+'<button onclick="removeAt('+i+')">移除</button>')+'</div></div>').join('')+'</div>'+
  (files.length?'':'<div class=file><b>等待添加照片</b>照片会按这里的顺序提交</div>')+
  '<label class="flex mode">作答方式<select '+(busy?'disabled':'')+' onchange="mode=this.value">'+[['unknown','未标记'],['independent','独立完成'],['assisted','使用过提示']].map(([v,s])=>'<option value="'+v+'" '+(v===mode?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
@@ -284,7 +419,7 @@ async function send(){
  message=receipt.saved?'已提交，批改结果等候教师确认。':'保存失败，请保留下方批改结果。'
  clearPhotos();mode='unknown'
  }catch(e){message=e.message+' 照片已保留。'}
- finally{busy=false;if(current()===1)upload();else if(current()===2)me()}
+ finally{busy=false;if(current()===1)upload();else if(current()===3)me()}
 }
 function me(){
  $('view').innerHTML='<section class=profile><h2>'+esc(user||(location.protocol==='file:'?'林知远 · 示例学生':'请连接你的学生档案'))+'</h2><p class=sub>'+note()+'</p></section><section><h2>学生访问</h2>'+
@@ -305,7 +440,7 @@ async function connect(){
  }catch(e){if($('error'))$('error').innerText=e.message}
  finally{busy=false}
 }
-function logout(){if(busy)return;
+function logout(){if(busy)return;resetCoach();
 if(emailSession)fetch('/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+access}}).catch(()=>{})
 emailSession=null;location.hash='';access=user=message='';mode='unknown';clearPhotos();receipt=null;demo=false;preview=true;rows=[];point=-1;route()}
 window.onhashchange=route
