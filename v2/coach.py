@@ -1,6 +1,7 @@
 """Student-only tutoring. The model selects dimensions; the server counts evidence."""
 
 import json
+import re
 from collections import defaultdict
 from decimal import Decimal
 from typing import Literal
@@ -33,7 +34,8 @@ SYSTEM = """你是源数的数学学习助教。用中文直接回答当前问�
 普通问答不需要图时 charts 为空数组。请求分析或作图时遵照用户指定的指标、图形、次数，自动分析时根据数据自行挑选 2 到 3 个有价值、互补的角度，重做时参考历史尝试不同角度。每次最多 4 图。kind 仅 pie 或 bar。count 为最近几次，默认全部传入的练习。
 dimension 可选 topic 知识点、error 首错类型、day 日期、status 对错分布、custom 自定义分组。metric 为 loss 实际失分或 wrong 错题数，status 固定按题数。没有完整分值时用错题数，严禁估算分值。
 需要粗心、本可得分、反复失误等个性化指标时用 custom，根据作答和首错证据将错题分组。ids 只填 records 中的整数 id，不能用题号，不要重复。证据不足的题不填，将归为未分类。reason 说明假设，不能把推断说成定论。不要自行生成图表数值，数值由服务端计算。
-待复核的作业须提醒可能有误。回复简明。"""
+待复核的作业须提醒可能有误。图表分析默认回复约 150 字，不重复逐项罗列数据。需要解题时保留必要推导。
+records 已按本轮范围过滤，attempt=1 表示最近一次。除非明确要求分别比较不同范围，否则每张图都用所有 records，勿额外设置 count。自定义图务必给出简短 title。不要将疑似粗心归因为确定事实。"""
 
 
 def evidence(user, query):
@@ -182,7 +184,39 @@ def chart(plan, items):
     )
 
 
+def requested_scope(message, default):
+    """Resolve explicit exercise counts before model inference and aggregation."""
+    words = {
+        "一": 1,
+        "两": 2,
+        "二": 2,
+        "三": 3,
+        "四": 4,
+        "五": 5,
+        "六": 6,
+        "七": 7,
+        "八": 8,
+        "九": 9,
+        "十": 10,
+    }
+    matches = re.findall(
+        r"(?:最近|最新|近|上)\s*(?:的\s*)?(10|[1-9一二两三四五六七八九十])\s*(?:次|份|套|场)",
+        message,
+    )
+    if len(matches) == 1:
+        word = matches[0]
+        return int(word) if word.isdigit() else words[word]
+    if not matches and re.search(
+        "这次作业|本次作业|上次作业|最近一次|最新一次|只看这次", message
+    ):
+        return 1
+    return default
+
+
 def answer(user, query):
+    query = query.model_copy(
+        update={"count": requested_scope(query.message, query.count)}
+    )
     items, truncated = evidence(user, query)
     payload = dict(
         question=query.message,
@@ -223,6 +257,7 @@ def answer(user, query):
     return dict(
         reply=data["reply"],
         charts=charts,
+        scope=query.count,
         questions=len(items),
         pending=any(not x["confirmed"] for x in items),
         truncated=truncated,

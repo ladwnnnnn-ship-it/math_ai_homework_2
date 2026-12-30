@@ -116,6 +116,31 @@ class CoachTests(unittest.TestCase):
         self.assertEqual({x["label"] for x in c["groups"]}, {"未分类", "a"})
         self.assertIsNone(coach.chart(dict(dimension="custom", groups=[]), []))
 
+    def test_follow_up_uses_same_scope_for_prompt_and_chart(self):
+        with (
+            patch("main.charge"),
+            patch(
+                "coach.provider._call",
+                return_value=json.dumps(
+                    {"reply": "ok", "charts": [{"dimension": "topic", "kind": "bar"}]}
+                ),
+            ) as call,
+        ):
+            r = self.client.post(
+                "/learner/coach",
+                json={
+                    "message": "沿用上图，只看最近一次，换成条形图",
+                    "history": [{"question": "按知识点统计", "answer": "前两次"}],
+                },
+                headers={"Authorization": "Bearer " + self.token},
+            ).json()
+            self.assertEqual(r["scope"], 1)
+            self.assertEqual(r["questions"], 1)
+            self.assertEqual(r["charts"][0]["total"], 1)
+            self.assertEqual(len(json.loads(call.call_args.args[0])["records"]), 1)
+        self.assertEqual(coach.requested_scope("最近三次", 5), 3)
+        self.assertEqual(coach.requested_scope("最近 10 次", 3), 10)
+
     def test_limits(self):
         self.assertEqual(
             self.send(history=[dict(question="a", answer="b")] * 7).status_code, 422

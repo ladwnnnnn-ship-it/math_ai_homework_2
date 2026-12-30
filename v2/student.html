@@ -147,7 +147,7 @@ body{--a:#4949c9;--accent:#ffad59;--tint:#e8eaff;--bg:#f5f6fc;--ink:#202242;padd
 .viz{border-top:1px solid #e3e5f2;margin-top:18px;padding-top:14px}.viz .flex{gap:10px}.plot{margin:14px 0}
 .ring{width:148px;height:148px;border-radius:50%;display:grid;place-items:center;margin:18px auto}
 .ring div{display:grid;place-content:center;text-align:center;background:white;width:103px;height:103px;border-radius:50%}.ring b{font-size:23px}
-.bar .ring,.measure{display:none}
+.bar .ring{display:none}
 .portion{border:none;margin:0;padding:0}.portion summary{list-style:none;cursor:pointer;justify-content:space-between;position:relative;padding:8px 0;line-height:1.5;font-size:13px;font-weight:500}
 .portion summary b{white-space:nowrap;font-variant-numeric:tabular-nums}.portion i{display:inline-block;background:var(--swatch);width:10px;height:10px;flex:none;border-radius:3px}
 .bar .portion summary{padding-bottom:17px}.bar .portion summary:after{content:"";position:absolute;bottom:5px;width:100%;height:7px;border-radius:7px;background:linear-gradient(to right,var(--swatch) var(--share),#f0f1fa var(--share))}
@@ -166,8 +166,8 @@ const samples=[[4,3,2,1,54],[4,2,2,1,58],[2,3,1,0,71],[3,1,1,0,76],[2,1,1,0,83],
 const examples=samples.map((v,i)=>({day:'2026-12-'+String(6+i*2).padStart(2,'0'),points:v[4],topics:Object.fromEntries(['复合函数求导','不等式变形','函数定义域','数列求和'].map((t,j)=>[t,[v[j],5]]))}))
 const routes=['analysis','upload','coach','me'],labels=['分析','拍照上传','问 AI','我的']
 const shapes=['M4 20V10M12 20V4M20 20V8','M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0Z','M4 3h16v18H4ZM4 16l5-5 5 5 2-2 4 4M16 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0']
-shapes.push(shapes[2])
-shapes[2]='M20 11a8 8 0 0 1-8 8H5l-3 2 1-6a9 9 0 1 1 17-4ZM12 6v9M8 10.5h8'
+shapes.splice(2,0,'')
+shapes[2]='M3 4h18v13H9l-6 4ZM8 9h8m-8 4h5'
 const icon=i=>'<svg class=icon viewBox="0 0 24 24"><path d="'+shapes[i]+'"/></svg>'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const pct=x=>Number(x.toFixed(1))+'%'
@@ -233,7 +233,7 @@ async function legacy(offset=0){
 
 const paints=['#504bc8','#f2a345','#239482','#da667b','#498bd4','#9769c6','#8893a7']
 let turns=[],thinking=false,draft='',allWork=false,coachEpoch=0,coachError='',lastAction='ask'
-const quick=['分析我本来能拿到的分数，用饼图展示','粗心可能占多少失分？按题说明依据','用条形图比较各知识点的失分','出一道针对我薄弱点的练习']
+const quick=['分析我本来能拿到却丢掉的分数，用饼图展示','粗心可能占多少失分？按题说明依据','用条形图比较各知识点的失分','出一道针对我薄弱点的练习']
 const spark='<svg class="icon" viewBox="0 0 24 24"><path d="M10 3Q11 12 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 1v6M16 4h6"/></svg>'
 function resetCoach(){
  coachEpoch++;turns=[];draft='';thinking=false;coachError='';allWork=false
@@ -255,7 +255,7 @@ function chartHTML(c){
  <small>${c.estimate?'AI 推测 · ':''}${c.attempts} 次练习 · ${c.metric}共 ${c.total} ${c.unit}</small>
  <div class="plot"><div class="ring" aria-hidden=true style="background:conic-gradient(${stops.join(',')})"><div><b>${c.total}</b><small>${c.metric} / ${c.unit}</small></div></div>
  <div class="legend">${labels}</div></div>
- <small>${c.limited?'评分不足，按错题数统计。':''}${esc(c.reason)} 点击分类查看题目。</small></div>`
+ <small>${c.limited?'评分不足，按错题数统计。':''}${esc(c.reason)} 展开分类查看题目。</small></div>`
 }
 function switchViz(btn){
  const el=btn.closest('[data-viz]'),pie=el.classList.toggle('pie')
@@ -283,7 +283,7 @@ function autoCharts(){
 function coachPage(){
  $('footer').textContent=''
  $('view').innerHTML=`<div class="settings">
- <select aria-label="助教练习范围" onchange="range=+this.value;point=-1;coachPage()">${[1,3,5,10].map(n=>'<option value='+n+(range===n?' selected':'')+'>最近 '+n+' 次</option>').join('')}</select>
+ <select aria-label="助教练习范围" onchange="range=+this.value;point=-1;coachPage()">${[1,2,3,4,5,6,7,8,9,10].map(n=>'<option value='+n+(range===n?' selected':'')+'>最近 '+n+' 次</option>').join('')}</select>
  <select aria-label="记录类型" onchange="allWork=this.value==='all';coachPage()"><option value="confirmed">已确认独立作答</option><option value="all" ${allWork?'selected':''}>全部含待复核</option></select>
  <button class="switch" onclick="resetCoach();coachPage()">新对话</button></div>
  <div class="thread" role="log" aria-live="polite">
@@ -296,7 +296,7 @@ function coachPage(){
  <form class="compose" id="compose">
  <div class="entry"><textarea rows=2 maxlength=1500 id="askbox" aria-label="向 AI 提问" placeholder="问一道题，或说「把上图改成饼图」" ${thinking?'disabled':''}>${esc(draft)}</textarea>
  <button aria-label="发送" ${thinking?'disabled':''}>↑</button></div>
- <small>带入最近 6 轮 · 刷新清空 · 相关作业和问题会发送给 AI</small></form>`
+ <small>带入最近 6 轮 · 刷新清空 · 问题和作业摘录会发给 AI</small></form>`
  $('askbox').oninput=e=>draft=e.target.value
  $('askbox').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('compose').requestSubmit()}}
  $('compose').onsubmit=e=>{e.preventDefault();askCoach($('askbox').value)}
@@ -317,13 +317,13 @@ async function askCoach(msg,action='ask'){
  const epoch=coachEpoch,n=range,include=allWork
  thinking=msg;draft='';coachError='';lastAction=action;paintCoach()
  try{
-  const history=turns.slice(-6).map(t=>({question:t.question,answer:(JSON.stringify(t.data.charts.map(c=>[c.title,c.kind,c.metric,c.groups.map(g=>g.label)] )).slice(0,500)+' '+t.data.reply).slice(0,2000)}))
+  const history=turns.slice(-6).map(t=>({question:t.question,answer:(JSON.stringify(t.data.charts.map(c=>[c.title,c.kind,c.metric,c.reason,c.groups.map(g=>[g.label,g.value])] )).slice(0,500)+' '+t.data.reply).slice(0,2000)}))
   const token=await currentToken()
   if(epoch!==coachEpoch)return
   const r=await fetch('/learner/coach',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message:msg,history,count:n,pending:include,action})})
   const data=await r.json()
   if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'助教暂时无法回复，请重试')
-  if(epoch===coachEpoch){turns.push({question:msg,data,range:n,allWork:include});if(turns.length>24)turns.shift()}
+  if(epoch===coachEpoch){if(range===n&&allWork===include){range=data.scope;point=-1}turns.push({question:msg,data,range:data.scope,allWork:include});if(turns.length>24)turns.shift()}
  }catch(e){if(epoch===coachEpoch){draft=msg;coachError=e.message}}
  finally{if(epoch===coachEpoch){thinking=false;paintCoach()}}
 }
@@ -340,7 +340,7 @@ function route(){
  const t=preview&&location.protocol!=='file:'?2:current()
  $('tabs').innerHTML=labels.map((name,i)=>'<button '+(t===i?'aria-current="page"':'')+' onclick="location.hash=routes['+i+']">'+icon(i)+name+'</button>').join('')
  document.title='源数 · '+labels[t]
- $('body').innerHTML='<div class=navrow><h1>'+['学习分析','拍照上传','问 AI','我的'][t]+'</h1>'+(t===0?'<select aria-label="练习范围" onchange="range=+this.value;point=-1;route()">'+[1,3,5,10].map(n=>'<option value='+n+(range===n?' selected':'')+'>最近 '+n+' 次</option>').join('')+'</select>':'<small>'+esc(user||'预览模式')+'</small>')+'</div><div id=view></div>'
+ $('body').innerHTML='<div class=navrow><h1>'+['学习分析','拍照上传','问 AI','我的'][t]+'</h1>'+(t===0?'<select aria-label="练习范围" onchange="range=+this.value;point=-1;route()">'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<option value='+n+(range===n?' selected':'')+'>最近 '+n+' 次</option>').join('')+'</select>':'<small>'+esc(user||'预览模式')+'</small>')+'</div><div id=view></div>'
  $('footer').innerText=note()
  ;[analysis,upload,coachPage,me][t]()
  window.scrollTo(0,0)
