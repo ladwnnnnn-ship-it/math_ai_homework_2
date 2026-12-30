@@ -203,7 +203,7 @@ function addPhotos(input){
  previews()
 }
 function previews(){
- $('previews').innerHTML=files.map((f,i)=>'<div style="width:160px;overflow-wrap:anywhere">'+(f.pdf?'<b style="display:block;padding:20px;background:#ebedff;color:#4949c9">PDF</b>':'<a target=_blank rel=noopener href="'+f.url+'"><img alt="作业照片" src="'+f.url+'"></a>')+'<p>'+esc(f.file.name)+'</p>'+fileRole(f,i)+'<br>'+(i?'<button onclick="files.splice('+ (i-1)+',0,files.splice('+i+',1)[0]);previews()">前移</button>':'')+'<button onclick="URL.revokeObjectURL(files.splice('+i+',1)[0].url);previews()">移除</button></div>').join('')
+ $('previews').innerHTML=files.map((f,i)=>'<div style="width:167px;overflow-wrap:anywhere;padding:12px;border:1px solid #e4e5f0;border-radius:14px">'+(f.pdf?'<b style="display:grid;place-items:center;height:108px;background:#ebedff;color:#4949c9;border-radius:9px">PDF</b>':'<a target=_blank rel=noopener href="'+f.url+'"><img alt="作业照片" src="'+f.url+'"></a>')+'<p>'+esc(f.file.name)+'</p>'+fileRole(f,i)+'<div style="display:flex;gap:20px;color:#4949c9;margin-top:10px">'+(i?'<button onclick="files.splice('+ (i-1)+',0,files.splice('+i+',1)[0]);previews()">前移</button>':'')+'<button onclick="URL.revokeObjectURL(files.splice('+i+',1)[0].url);previews()">移除</button></div></div>').join('')
 }
 async function grade(){
  if(!files.length)throw Error('请先选择图片或 PDF')
