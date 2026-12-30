@@ -1147,8 +1147,69 @@
         "type": "object",
         "title": "Login"
       },
+      "PriorChart": {
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "topic",
+              "error",
+              "status",
+              "day",
+              "custom"
+            ],
+            "title": "Dimension"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bar",
+              "pie"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "loss",
+              "wrong"
+            ],
+            "title": "Metric"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 60,
+            "title": "Labels"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dimension",
+          "kind",
+          "title",
+          "metric"
+        ],
+        "title": "PriorChart"
+      },
       "Query": {
         "properties": {
+          "previous": {
+            "items": {
+              "$ref": "#/components/schemas/PriorChart"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Previous"
+          },
           "message": {
             "type": "string",
             "maxLength": 1500,

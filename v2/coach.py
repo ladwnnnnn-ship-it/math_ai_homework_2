@@ -1,5 +1,6 @@
 """Student-only tutoring. The model selects dimensions; the server counts evidence."""
 
+import hashlib
 import json
 import re
 from collections import defaultdict
@@ -19,7 +20,16 @@ class Turn(Schema):
     answer: str = Field(max_length=2000)
 
 
+class PriorChart(Schema):
+    dimension: Literal["topic", "error", "status", "day", "custom"]
+    kind: Literal["bar", "pie"]
+    title: str = Field(max_length=60)
+    metric: Literal["loss", "wrong"]
+    labels: dict[str, str] = Field(default_factory=dict, max_length=60)
+
+
 class Query(Schema):
+    previous: list[PriorChart] = Field(default_factory=list, max_length=4)
     message: str = Field(min_length=1, max_length=1500)
     history: list[Turn] = Field(default_factory=list, max_length=6)
     count: int = Field(default=5, ge=1, le=10)
@@ -35,7 +45,7 @@ SYSTEM = """你是源数的数学学习助教。用中文直接回答当前问�
 dimension 可选 topic 知识点、error 首错类型、day 日期、status 对错分布、custom 自定义分组。metric 为 loss 实际失分或 wrong 错题数，status 固定按题数。没有完整分值时用错题数，严禁估算分值。
 需要粗心、本可得分、反复失误等个性化指标时用 custom，根据作答和首错证据将错题分组。ids 只填 records 中的整数 id，不能用题号，不要重复。证据不足的题不填，将归为未分类。reason 说明假设，不能把推断说成定论。不要自行生成图表数值，数值由服务端计算。
 待复核的作业须提醒可能有误。图表分析默认回复约 150 字，不重复逐项罗列数据。需要解题时保留必要推导。
-records 已按本轮范围过滤，attempt=1 表示最近一次。除非明确要求分别比较不同范围，否则每张图都用所有 records，勿额外设置 count。自定义图务必给出简短 title。不要将疑似粗心归因为确定事实。"""
+不要在回答中使用内部 id，引用题目时写日期和题号。若 reuse 非空，按其中给定的分组解释。records 已按本轮范围过滤，attempt=1 表示最近一次。除非明确要求分别比较不同范围，否则每张图都用所有 records，勿额外设置 count。自定义图务必给出简短 title。不要将疑似粗心归因为确定事实。"""
 
 
 def evidence(user, query):
@@ -45,7 +55,7 @@ def evidence(user, query):
     with db() as c:
         rows = list(
             c.execute(
-                "SELECT day,body,confirmed,mode FROM records WHERE owner=? AND student=?"
+                "SELECT id,version,day,body,confirmed,mode FROM records WHERE owner=? AND student=?"
                 + condition
                 + " ORDER BY day DESC, created DESC, id DESC LIMIT ?",
                 (user["owner"], user["id"], query.count),
@@ -67,6 +77,9 @@ def evidence(user, query):
             )
             items.append(
                 dict(
+                    key=hashlib.sha256(
+                        json.dumps([row["id"], row["version"], q.number]).encode()
+                    ).hexdigest()[:24],
                     id=len(items) + 1,
                     attempt=attempt,
                     day=row["day"],
@@ -151,6 +164,7 @@ def chart(plan, items):
         value = sum(Decimal(str(x["lost"])) for x in rows) if points else len(rows)
         refs = [
             dict(
+                key=x["key"],
                 day=x["day"],
                 number=x["number"],
                 topic=x["topic"],
@@ -171,6 +185,7 @@ def chart(plan, items):
     title = TITLES.get(dim, str(plan.get("title") or "自定义分析")[:36])
     metric = "作答" if dim == "status" else ("失分" if points else "错题")
     return dict(
+        dimension=dim,
         title=title,
         metric=metric,
         unit=unit,
@@ -213,16 +228,61 @@ def requested_scope(message, default):
     return default
 
 
+def reused_plan(query, items):
+    """Resolve a chart follow-up by matching question versions, never client totals."""
+    text = query.message
+    if (
+        not query.previous
+        or query.action == "analyze"
+        or re.search("不要图|不画图|无需图", text)
+    ):
+        return
+    match = re.search(r"第([1234一二三四])(?:张|个|幅)?图", text)
+    if not (
+        match
+        or re.search(
+            "沿用|上图|上一张图|刚才的图|同样的分类|按刚才|^(换成|改成|改为)(饼|条|柱)",
+            text,
+        )
+    ):
+        return
+    if re.search(r"(?:改为|改成|换成|重新按)按?(?:知识点|错因|日期|题型)", text):
+        return
+    i = "1234一二三四".index(match[1]) % 4 if match else 0
+    if i >= len(query.previous):
+        return
+    old = query.previous[i]
+    kind = old.kind
+    if re.search(r"饼[状形]?图|环形图", text):
+        kind = "pie"
+    elif re.search(r"条[形状]?图|柱[状形]?图", text):
+        kind = "bar"
+    plan = dict(dimension=old.dimension, kind=kind, title=old.title, metric=old.metric)
+    if old.dimension == "custom":
+        labels = defaultdict(list)
+        for x in items:
+            label = old.labels.get(x["key"])
+            if label:
+                labels[label[:24]].append(x["id"])
+        if not labels:
+            return
+        plan["groups"] = [dict(label=k, ids=v) for k, v in labels.items()]
+        plan["reason"] = "沿用上一张图的分类，仅重算当前范围，未匹配的题列为未分类。"
+    return plan
+
+
 def answer(user, query):
     query = query.model_copy(
         update={"count": requested_scope(query.message, query.count)}
     )
     items, truncated = evidence(user, query)
+    previous = reused_plan(query, items)
     payload = dict(
+        reuse=previous,
         question=query.message,
         action=query.action,
         history=[t.model_dump() for t in query.history],
-        records=items,
+        records=[{k: v for k, v in item.items() if k != "key"} for item in items],
         truncated=truncated,
     )
     raw = provider._call(
@@ -242,12 +302,30 @@ def answer(user, query):
         or not data["reply"].strip()
     ):
         raise HTTPException(502, "助教没有返回有效回答，请重试")
-    plans = data.get("charts")
+    plans = [previous] if previous else data.get("charts")
     charts = [
         c
         for p in (plans[:4] if isinstance(plans, list) else [])
         if (c := chart(p, items))
     ]
+    if (
+        not charts
+        and items
+        and re.search("饼状?图|条形图|柱状图|画图|图表", query.message)
+        and not re.search("不要|不用|无需|别画", query.message)
+    ):
+        dim = (
+            "error"
+            if "错因" in query.message
+            else "day"
+            if "日期" in query.message
+            else "topic"
+        )
+        c = chart(
+            dict(dimension=dim, kind="pie" if "饼" in query.message else "bar"), items
+        )
+        if c:
+            charts.append(c)
     if query.action == "analyze" and items and not charts:
         charts = [
             c

@@ -141,6 +141,52 @@ class CoachTests(unittest.TestCase):
         self.assertEqual(coach.requested_scope("最近三次", 5), 3)
         self.assertEqual(coach.requested_scope("最近 10 次", 3), 10)
 
+    def test_reuse_custom_even_when_model_only_replies_with_text(self):
+        with (
+            patch("main.charge"),
+            patch(
+                "coach.provider._call",
+                return_value=json.dumps(
+                    {
+                        "reply": "ok",
+                        "charts": [
+                            {
+                                "dimension": "custom",
+                                "title": "疑似粗心",
+                                "groups": [
+                                    {"label": "抄错", "ids": [1]},
+                                    {"label": "未知", "ids": [2]},
+                                ],
+                            }
+                        ],
+                    }
+                ),
+            ) as call,
+        ):
+            first = self.send().json()["charts"][0]
+            previous = dict(
+                dimension="custom",
+                title=first["title"],
+                kind="pie",
+                metric="loss",
+                labels={
+                    r["key"]: g["label"] for g in first["groups"] for r in g["refs"]
+                },
+            )
+            call.return_value = json.dumps({"reply": "最近练习", "charts": []})
+            result = self.client.post(
+                "/learner/coach",
+                json={
+                    "message": "只看最近一次，沿用第一张图的分类，换成条形图",
+                    "previous": [previous],
+                },
+                headers={"Authorization": "Bearer " + self.token},
+            ).json()
+            c = result["charts"][0]
+            self.assertEqual(
+                (c["kind"], c["total"], c["groups"][0]["label"]), ("bar", 1, "抄错")
+            )
+
     def test_limits(self):
         self.assertEqual(
             self.send(history=[dict(question="a", answer="b")] * 7).status_code, 422

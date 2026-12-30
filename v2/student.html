@@ -317,10 +317,12 @@ async function askCoach(msg,action='ask'){
  const epoch=coachEpoch,n=range,include=allWork
  thinking=msg;draft='';coachError='';lastAction=action;paintCoach()
  try{
+  const prior=turns.slice(-6).reverse().find(t=>t.data.charts.length)
+  const previous=(prior?.data.charts||[]).map(c=>({dimension:c.dimension,kind:c.kind,title:c.title,metric:c.unit==='题'?'wrong':'loss',labels:Object.fromEntries(c.groups.flatMap(g=>g.refs.map(r=>[r.key,g.label])))}))
   const history=turns.slice(-6).map(t=>({question:t.question,answer:(JSON.stringify(t.data.charts.map(c=>[c.title,c.kind,c.metric,c.reason,c.groups.map(g=>[g.label,g.value])] )).slice(0,500)+' '+t.data.reply).slice(0,2000)}))
   const token=await currentToken()
   if(epoch!==coachEpoch)return
-  const r=await fetch('/learner/coach',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message:msg,history,count:n,pending:include,action})})
+  const r=await fetch('/learner/coach',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message:msg,history,previous,count:n,pending:include,action})})
   const data=await r.json()
   if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'助教暂时无法回复，请重试')
   if(epoch===coachEpoch){if(range===n&&allWork===include){range=data.scope;point=-1}turns.push({question:msg,data,range:data.scope,allWork:include});if(turns.length>24)turns.shift()}
